@@ -1,0 +1,6 @@
+.DS_Store
+.claude/
+new-buildings.jpg
+site/node_modules/
+site/.wrangler/
+site/public/
