@@ -52,6 +52,11 @@ h1,h2,h3{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;margin:0;lin
 .pl .chips{grid-column:2/4;display:flex;flex-wrap:wrap;gap:3px;min-height:6px}
 .pl .chips i{width:9px;height:12px;border-radius:2px;display:block}
 .pl .tag{grid-column:2/4;font-size:12px;color:var(--muted)}
+.pl .tag.pw{color:var(--tc);font-weight:800}.pl .tag.pw:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tc);margin-right:6px;vertical-align:1px;box-shadow:0 0 8px var(--tc)}.pl .tag.used{opacity:.55;text-decoration:line-through}
+#seaEv{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:6;padding:8px 16px;font-size:14px;font-weight:700;text-align:center;max-width:min(520px,calc(100vw - 520px));display:none;border-color:var(--ec,var(--line))}
+#seaEv.on{display:block;animation:evIn .5s cubic-bezier(.2,1.3,.4,1)}#seaEv b{color:var(--ec)}
+@keyframes evIn{0%{transform:translate(-50%,-20px);opacity:0}100%{transform:translate(-50%,0);opacity:1}}
+@media(max-width:860px){#seaEv{top:166px;width:max-content;max-width:calc(100vw - 28px);font-size:12px;padding:6px 12px}}
 #log{position:fixed;left:14px;bottom:14px;width:300px;max-height:170px;overflow:hidden;padding:10px 12px;font-size:13px;color:var(--muted);z-index:4;display:flex;flex-direction:column;justify-content:flex-end;gap:3px}
 #log div:last-child{color:var(--ink)}
 #bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);padding:12px 14px;display:flex;align-items:center;gap:12px;z-index:6;max-width:calc(100vw - 28px);flex-wrap:wrap;justify-content:center}
@@ -194,8 +199,8 @@ button.danger{background:#c0392b;border-color:transparent;color:#fff}
  #hud{flex-direction:row;width:auto;right:14px;overflow-x:auto;gap:6px}
  .pl{min-width:120px;padding:6px 8px;grid-template-columns:10px 1fr;font-size:13px}
  .pl .cash{grid-column:2}.pl .dot{width:10px;height:10px}.pl.on{transform:translateY(3px)}
- #log{display:none}#netTag{top:116px;left:10px;transform:none}#deed{top:96px;width:200px}#tools{bottom:120px;right:auto;left:10px;flex-direction:column}
- #bar{bottom:10px;padding:10px}#status{font-size:14px;text-align:center}
+ #log{display:none}#netTag{top:116px;left:10px;transform:none}#deed{top:96px;width:200px}#tools{bottom:196px;right:auto;left:10px;flex-direction:column}
+ #bar{bottom:10px;padding:10px;width:calc(100vw - 20px);max-width:none}#status{font-size:14px;text-align:center;max-width:none;width:100%}#btns button{padding:0 13px}
 }
 @media(prefers-reduced-motion:reduce){#vig.go,#banner.go #bnN i{animation:none}.fl,.card3d .cd,.hand .av{animation:none}#banner.go{animation-duration:.01s}}
 /* ================= UI 2.0: lagoon glass, chunky 3D controls ================= */
@@ -337,6 +342,7 @@ body.aucOn .ov>.box{width:min(380px,100%)}
 <div id="load"><div class="lcube"><i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="f4"></i><i class="f5"></i><i class="f6"></i></div><b>Setting up the table…</b></div>
 <canvas id="c"></canvas>
 <div id="hud"></div>
+<div id="seaEv" class="panel" role="status" aria-live="polite"></div>
 <div id="log" class="panel"></div>
 <div id="deed"></div>
 <div id="bar" class="panel"><div id="status">Welcome to the neighbourhood!</div><div id="btns"></div></div>
@@ -352,9 +358,10 @@ body.aucOn .ov>.box{width:min(380px,100%)}
  <div class="box panel sel-box">
  <div id="online"></div>
  <p class="lp">Pick your tokens! Tap a player, then tap a metal token on the stage. The last friend with money left wins.</p>
- <div class="cnt" id="mode"></div><div class="cnt" id="cnt"></div>
+ <div class="cnt" id="mode"></div><div class="cnt" id="cnt"></div><div class="cnt" id="opts"></div>
  <div id="seats"></div>
  <div id="stage"></div>
+ <p class="lp" id="perk" style="margin-top:10px"></p>
  <div class="lp" style="margin-top:16px;display:flex;gap:10px"><button class="pri" id="bStart">Start game</button></div>
  <div class="hint">Drag to orbit the board, scroll or pinch to zoom, click any space to read its deed. Space bar rolls. Pass &amp; play: everyone shares this screen, and the game asks you to hand it over between human turns.</div>
 </div></div></div><div id="warp"></div><div id="spk"></div>
@@ -400,7 +407,7 @@ const VAULT=[
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const u=new Uint32Array(1);crypto.getRandomValues(u);const j=u[0]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 let decks={fortune:shuffle(FORTUNE),vault:shuffle(VAULT)};
 const PCOL=['#ff8a1f','#ff5fa2','#2fa8ff','#8a5cff','#ffd23f','#19c3a6','#e5363a','#7ed957','#f2f5f7'],NMAX=8,TK=[0,1,2,3,4,5,6,7,8];
-const DEFN=['Sea King','Hydra','Galley','Sea Rider','Whale','Cat','Hound','Rex','Racer'],HN=DEFN,WHO=['king with a trident','seven-headed serpent','oared sailing ship','warrior on a fish-tailed horse','humpback whale','cat with a bell','shaggy hound','dinosaur','vintage racing car'];
+const DEFN=['Sea King','Hydra','Galley','Sea Rider','Whale','Crab','Turtle','Octopus','Shark'],HN=DEFN,WHO=['king with a trident','seven-headed serpent','oared sailing ship','warrior on a fish-tailed horse','humpback whale','rock crab with big claws','sea turtle','octopus','shark'];
 let spdOn=false;
 
 /* ---------- sound ---------- */
@@ -605,29 +612,46 @@ function sculpt(k,hd){const mv=[],g=new THREE.Group(),pi=Math.PI;
    L([[-.33,.75,s*.01],[-.36,.8,s*.1],[-.43,.83,s*.2],[-.5,.81,s*.235]],[.045,.07,.05,.012],{n:14,w:.22,ref:[.35,1,0]})});
   A(co(.04,.085,10),-.12,.47,0,{r:[0,0,.75],s:[1,1,.35]});A(sp(.03,10),.14,.445,0,{s:[1.4,.5,1]})}
  const legs=(L4,r)=>L4.forEach(([p,q])=>{L(p,r,{n:16});const e=p[p.length-1];A(sp(q||.032,12),e[0]+.018,e[1]-.005,e[2],{s:[1.45,.7,1]})});
- if(k===5){ // cat
-  L([[.19,.4],[.06,.385],[-.08,.39],[-.2,.385]],[.09,.092,.095,.088],{w:.85});legs([[[[.19,.36,.05],[.2,.24,.055],[.2,.11,.055]]],[[[.17,.36,-.05],[.25,.25,-.055],[.29,.13,-.055]]],[[[-.2,.36,.055],[-.17,.25,.06],[-.25,.19,.06],[-.23,.11,.06]]],[[[-.2,.36,-.055],[-.13,.25,-.06],[-.17,.19,-.06],[-.12,.11,-.06]]]],[.058,.036,.026,.025]);
-  L([[.19,.42],[.24,.52],[.26,.58]],[.075,.058,.055]);A(to(.063,.013),.243,.525,0,{r:[pi/2,-.35,0]});A(sp(.024,12),.3,.49,0);
-  const h=part(.275,.645,0,(p,n)=>{p.rotation.y=Math.sin(n*.0011)*.3;p.rotation.x=Math.sin(n*.0017)*.06});A(sp(.1,22),0,0,0,{s:[.95,.88,1.02]},h);[-1,1].forEach(s=>{A(co(.045,.1,4),-.01,.1,s*.06,{r:[s*.22,pi/4,0]},h);A(sp(.032,12),.082,-.032,s*.023,{s:[1,.8,1]},h);A(sp(.02,12),.08,.018,s*.042,{s:[.5,1,.8]},h);for(let q=0;q<3;q++)L([[.095,-.028+q*.008,s*.035],[.1,-.03+q*.018,s*.13]],[.003,.002],{n:3,rd:5,ref:[0,1,0]},h)});A(co(.012,.016,6),.114,-.012,0,{r:[0,0,-pi/2]},h);
-  const t=part(-.265,.42,0,(p,n)=>p.rotation.x=Math.sin(n*.002)*.16);L([[0,0],[-.075,.08],[-.07,.22],[-.11,.32],[-.07,.39]],[.034,.028,.026,.025,.017],{n:26},t)}
- if(k===6){ // shaggy hound
-  L([[.18,.4],[.02,.385],[-.15,.39],[-.22,.39]],[.11,.115,.105,.085],{w:.82,n:26,rip:.035});[-1,1].forEach(s=>{for(let q=0;q<13;q++)A(co(.022,.1+.02*(q%2),6),.2-q*.034,.3,s*(.07+.012*(q%2)),{r:[s*.12,0,pi+(q%3-1)*.12],s:[1,1,.5]})});for(let q=0;q<9;q++)A(co(.018,.06,6),.14-q*.045,.485,0,{r:[0,0,1.2],s:[1,1,.7]});
-  legs([[[[.18,.35,.055],[.18,.22,.06],[.18,.12,.06]]],[[[.18,.35,-.055],[.2,.22,-.06],[.21,.12,-.06]]],[[[-.19,.35,.055],[-.15,.24,.06],[-.22,.18,.06],[-.2,.12,.06]]],[[[-.19,.35,-.055],[-.17,.24,-.06],[-.24,.18,-.06],[-.22,.12,-.06]]]],[.066,.044,.04,.04]);[[.18,.06],[.21,-.06],[-.2,.06],[-.22,-.06]].forEach(([x,z])=>{for(let q=0;q<6;q++){const a=q/6*pi*2;A(co(.016,.1,5),x+Math.cos(a)*.03,.16,z+Math.sin(a)*.03,{r:[pi,0,0]})}});
-  L([[.18,.44],[.24,.54],[.26,.61]],[.09,.072,.066],{rip:.05});A(to(.075,.013),.235,.53,0,{r:[pi/2,-.4,0]});const h=part(.28,.665,0,(p,n)=>{p.rotation.y=Math.sin(n*.0014)*.28;p.rotation.x=Math.max(0,Math.sin(n*.0006))*.22});
-  L([[-.05,.01],[.04,.02],[.13,-.01],[.2,-.02]],[.072,.078,.056,.046],{w:.95},h);A(sp(.024,12),.235,.01,0,{},h);[-1,1].forEach(s=>{L([[-.03,.055,s*.045],[-.035,.13,s*.065],[.015,.14,s*.085]],[.034,.026,.008],{n:8,w:.4,ref:[1,0,0]},h);A(sp(.015,10),.07,.05,s*.048,{},h);for(let q=0;q<4;q++)A(co(.018,.07,6),.06+q*.02,.07,s*(.02+q*.011),{r:[0,0,-1.6-q*.2],s:[1,1,.6]},h);for(let q=0;q<6;q++)A(co(.018,.1,6),.1+q*.022,-.065,s*(.018+(q%3)*.011),{r:[0,0,pi-.12],s:[1,1,.7]},h)});
-  const t=part(-.25,.43,0,(p,n)=>p.rotation.x=Math.sin(n*.011)*.22);L([[0,0],[-.05,.07],[-.05,.16]],[.034,.028,.01],{n:10,rip:.06},t)}
- if(k===7){ // dinosaur
-  const t=part(-.08,.46,0,(p,n)=>p.rotation.y=Math.sin(n*.0017)*.13);L([[.06,0],[-.1,-.01],[-.26,-.045],[-.4,-.035],[-.5,.02]],[.115,.092,.055,.028,.008],{n:26,w:.85},t);L([[-.08,.45],[.04,.48],[.14,.57],[.18,.67]],[.12,.128,.098,.066],{w:.82,n:22});for(let q=0;q<12;q++){const e=q/11;A(co(.014,.04,5),.14-e*.5,.69-Math.sin(Math.min(1,e*1.35)*pi/2)*.165+(e>.6?-(e-.6)*.12:0),0,{r:[0,0,.5-e*.35],s:[1,1,.5]})}
-  [-1,1].forEach(s=>{L([[-.05,.45,s*.075],[.06,.31,s*.095],[-.05,.2,s*.09],[.0,.105,s*.09]],[.092,.066,.036,.032],{n:20,w:.8});for(let q=-1;q<2;q++)L([[0,.105,s*.09],[.06,.1,s*.09+q*.026],[.095,.088,s*.09+q*.04]],[.024,.018,.006],{n:6,rd:7,ref:[0,1,0]});L([[.15,.56,s*.066],[.2,.5,s*.085],[.255,.52,s*.07]],[.023,.017,.011],{n:8});[-.01,.012].forEach(z=>A(co(.006,.03,5),.27,.52,s*.07+z,{r:[0,0,-1.7]}))});
-  const h=part(.19,.73,0,(p,n)=>{p.rotation.y=Math.sin(n*.0012)*.22}),jaw=new THREE.Group();L([[-.04,-.01],[.05,.025],[.16,.01],[.25,-.02]],[.06,.074,.054,.036],{w:.82},h);[-1,1].forEach(s=>{A(sp(.016,10),.07,.052,s*.053,{},h);A(sp(.023,10),.06,.078,s*.04,{s:[1.5,.6,.8]},h);A(sp(.008,8),.265,.0,s*.018,{},h);for(let q=0;q<7;q++)A(co(.007,.028,5),.1+q*.024,-.04-q*.001,s*(.042-q*.003),{r:[pi,0,0]},h)});jaw.position.set(-.01,-.045,0);jaw.rotation.z=-.3;h.add(jaw);L([[0,0],[.1,-.015],[.2,-.005]],[.044,.034,.02],{w:1.05},jaw);[-1,1].forEach(s=>{for(let q=0;q<6;q++)A(co(.006,.022,5),.08+q*.022,.025,s*(.03-q*.002),{},jaw)})}
- if(k===8){ // vintage racing car
-  const b=part(0,0,0,(p,n)=>p.position.y=Math.abs(Math.sin(n*.02))*.004);L([[.4,.25],[.25,.26],[.06,.265],[-.12,.28],[-.28,.26],[-.46,.2]],[.092,.105,.115,.12,.1,.02],{n:34,rd:20,w:.95},b);A(cy(.088,.088,.03,22),.43,.25,0,{r:[0,0,pi/2]},b);A(to(.088,.013),.447,.25,0,{r:[0,pi/2,0]},b);for(let q=-3;q<4;q++)A(new THREE.BoxGeometry(.01,Math.sqrt(1-(q/4.2)**2)*.16,.008),.45,.25,q*.022,{},b);A(cy(.014,.018,.03,8),.4,.352,0,{},b);
-  for(let q=0;q<3;q++)A(to(.108+q*.003,.006),.3-q*.1,.262,0,{r:[0,pi/2,0]},b);[-1,1].forEach(s=>{for(let q=0;q<5;q++)A(new THREE.BoxGeometry(.035,.006,.006),.28-q*.05,.3,s*.103,{r:[0,0,1]},b);L([[.22,.25,s*.1],[.2,.2,s*.145],[.06,.165,s*.15],[-.4,.165,s*.14]],[.014,.016,.016,.02],{n:20,rd:8,ref:[0,1,0]},b);A(sp(.032,14),.41,.315,s*.1,{s:[.8,1,1]},b)});
-  A(new THREE.TorusGeometry(.08,.016,8,24),-.1,.385,0,{r:[pi/2,0,0],s:[1.15,.85,1]},b);A(new THREE.CylinderGeometry(.1,.1,.085,16,1,true,-.9,1.8),-.1,.43,0,{r:[0,pi/2,0]},b);A(sp(.06,16),-.13,.39,0,{},b);A(sp(.046,16),-.12,.465,0,{},b);A(to(.04,.007),-.1,.472,0,{r:[0,pi/2,.2]},b);A(to(.045,.008),-.02,.39,0,{r:[0,pi/2,.5]},b);
-  [[.27,1],[.27,-1],[-.25,1],[-.25,-1]].forEach(([x,s])=>{A(to(.082,.03),x,.2,s*.185,{},b);A(cy(.026,.026,.05,14),x,.2,s*.19,{r:[pi/2,0,0]},b);for(let q=0;q<10;q++){const a=q/10*pi*2;L([[x,.2,s*.19],[x+Math.cos(a)*.07,.2+Math.sin(a)*.07,s*.185]],[.004,.004],{n:2,rd:5},b)}});[.27,-.25].forEach(x=>A(cy(.014,.014,.36,8),x,.2,0,{r:[pi/2,0,0]},b))}
+ if(k===5){ // red rock crab
+  A(sp(.2,28),0,.21,0,{s:[.9,.5,1.25]});A(sp(.17,22),.01,.245,0,{s:[.88,.42,1.15]});A(to(.18,.016),0,.2,0,{r:[pi/2,0,0],s:[.9,1.25,1]});
+  for(let q=0;q<5;q++){const a=-.9+q*.45;A(sp(.03,10),.035-Math.abs(a)*.05,.305,Math.sin(a)*.12,{s:[1,.55,1]})}A(sp(.036,10),-.07,.3,0,{s:[1.4,.5,1]});
+  [-1,1].forEach(s=>{
+   for(let q=0;q<3;q++){const x=.03-q*.08;L([[x,.2,s*.19],[x-.02,.31,s*.28],[x-.05,.23,s*.36],[x-.07,.08,s*.39]],[.034,.03,.022,.01],{n:18});A(sp(.022,8),x-.02,.31,s*.28)}
+   const e=part(.14,.29,s*.06,(p,n)=>p.rotation.x=s*Math.sin(n*.003+s)*.14);L([[0,0,0],[.015,.07,s*.012],[.025,.12,s*.02]],[.019,.015,.014],{n:8},e);A(sp(.036,12),.03,.145,s*.022,{},e);A(sp(.016,8),.06,.158,s*.03,{},e);
+   L([[.13,.21,s*.18],[.21,.29,s*.27],[.27,.34,s*.26]],[.042,.038,.034],{n:14});A(sp(.04,10),.21,.29,s*.27);
+   const c=part(.31,.37,s*.25,(p,n)=>{p.rotation.y=s*(.1+Math.sin(n*.0025+s*2)*.12);p.rotation.z=Math.sin(n*.0025+s*2)*.08});A(sp(.09,20),0,0,0,{s:[1.35,1,.85]},c);
+   A(co(.05,.21,12),.18,.045,0,{r:[0,0,-1.37],s:[1,1,.7]},c);A(co(.04,.16,12),.15,-.05,0,{r:[0,0,-1.85],s:[1,1,.7]},c)});
+  A(to(.03,.007,pi),.19,.19,0,{r:[0,pi/2,pi]})}
+ if(k===6){ // sea turtle
+  A(sp(.24,30),-.02,.2,0,{s:[1.15,.58,.95]});A(cy(.255,.235,.045,30),-.02,.18,0,{s:[1.12,1,.92]});A(sp(.075,14),-.02,.33,0,{s:[1.15,.3,1]});
+  for(let q=0;q<6;q++){const a=q/6*pi*2;A(sp(.062,12),-.02+Math.cos(a)*.15,.3,Math.sin(a)*.125,{s:[1,.34,1],r:[Math.sin(a)*.55,0,-Math.cos(a)*.55]})}
+  for(let q=0;q<16;q++){const a=q/16*pi*2;A(sp(.022,8),-.02+Math.cos(a)*.28,.18,Math.sin(a)*.22,{s:[1,.6,1]})}
+  const h=part(.3,.22,0,(p,n)=>{p.rotation.y=Math.sin(n*.0013)*.28;p.position.y=.22+Math.sin(n*.002)*.012});L([[-.08,0],[.02,.015],[.08,.035]],[.058,.054,.05],{n:12},h);A(sp(.068,18),.11,.05,0,{s:[1.25,.92,.95]},h);
+  [-1,1].forEach(s=>{A(sp(.017,10),.15,.08,s*.05,{},h);A(to(.019,.004),.152,.08,s*.056,{r:[0,s*.6,0]},h);
+   const f=part(.13,.19,s*.17,(p,n)=>p.rotation.x=s*Math.sin(n*.0022+(s>0?0:1.5))*.28);L([[0,0,0],[.06,-.015,s*.12],[.05,-.04,s*.24],[-.01,-.07,s*.31]],[.045,.05,.034,.008],{n:16,w:.3,ref:[0,1,0]},f);
+   L([[-.22,.16,s*.12],[-.3,.14,s*.18],[-.37,.11,s*.2]],[.042,.034,.008],{n:12,w:.3,ref:[0,1,0]})});
+  A(co(.024,.08,8),-.35,.17,0,{r:[0,0,pi/2]})}
+ if(k===7){ // octopus
+  for(let q=0;q<8;q++){const a=q/8*pi*2+pi/8,c=Math.cos(a),s=Math.sin(a),u=q%2?1:-1,f=(r,y,t)=>[c*r-s*t*u,y,s*r+c*t*u];if(q===0)continue;
+   L([f(.07,.34,0),f(.15,.2,0),f(.22,.1,.02),f(.3,.085,.05),f(.37,.11,.06),f(.38,.17,.03),f(.33,.19,.01)],[.078,.066,.05,.036,.024,.014,.006],{n:30});
+   for(let t=0;t<3;t++){const P=f(.21+t*.05,.06,.02+t*.012);A(sp(.014-t*.002,8),P[0],P[1],P[2],{s:[1,.5,1]})}}
+  const h=part(0,.46,0,(p,n)=>{p.rotation.z=Math.sin(n*.0012)*.06;p.position.y=.46+Math.sin(n*.0021)*.015});
+  A(sp(.2,30),-.03,.04,0,{s:[1,1.12,.98],r:[0,0,.25]},h);A(sp(.12,20),-.1,.15,0,{s:[1,1,.9]},h);
+  [-1,1].forEach(s=>{A(sp(.052,16),.14,.0,s*.085,{},h);A(to(.052,.009),.146,.0,s*.088,{r:[0,pi/2-s*.5,0]},h);A(sp(.024,10),.186,.0,s*.088,{},h);A(sp(.024,8),.14,-.06,s*.14,{s:[1,.6,1]},h)});
+  A(to(.035,.009,pi),.17,-.08,0,{r:[0,pi/2,pi]},h);
+  const w=part(.11,.34,.04,(p,n)=>{p.rotation.z=Math.sin(n*.003)*.25;p.rotation.x=Math.sin(n*.0021)*.15});L([[0,0,0],[.12,.04,.03],[.22,.14,.04],[.24,.26,.01],[.19,.31,-.01]],[.07,.055,.038,.02,.007],{n:24},w)}
+ if(k===8){ // shark
+  A(cy(.035,.06,.2,14),0,.15,0);A(to(.06,.02),0,.07,0,{r:[pi/2,0,0]});
+  const b=part(0,0,0,(p,n)=>p.rotation.y=Math.sin(n*.0016)*.08);
+  L([[.43,.33],[.32,.355],[.15,.375],[-.05,.37],[-.22,.355],[-.36,.345]],[.018,.085,.12,.11,.065,.03],{n:40,rd:22,w:.8,cap:1},b);
+  A(co(.08,.21,12),-.06,.57,0,{r:[0,0,.46],s:[1,1,.22]},b);A(co(.032,.075,8),-.27,.42,0,{r:[0,0,.55],s:[1,1,.3]},b);A(co(.026,.06,8),-.25,.28,0,{r:[0,0,2.5],s:[1,1,.3]},b);
+  [-1,1].forEach(s=>{L([[.12,.3,s*.07],[.04,.22,s*.2],[-.05,.17,s*.27]],[.05,.034,.006],{n:12,w:.25,ref:[0,1,0]},b);A(sp(.019,10),.33,.385,s*.058,{},b);A(to(.021,.004),.334,.385,s*.062,{r:[0,s*.4,0]},b);
+   for(let q=0;q<3;q++)A(to(.05,.005,pi*.6),.21-q*.035,.36,s*.094,{r:[0,0,pi*.7],s:[.6,1,1]},b)});
+  A(to(.05,.007,pi*.8),.33,.315,0,{r:[pi/2,0,-pi*.4],s:[1,1.2,1]},b);
+  const t=part(-.37,.345,0,(p,n)=>p.rotation.y=Math.sin(n*.004)*.35);A(co(.036,.22,10),-.066,.088,0,{r:[0,0,.64],s:[1,1,.25]},t);A(co(.03,.14,10),-.05,-.05,0,{r:[0,0,2.36],s:[1,1,.25]},t)}
  /* bake: still parts become one mesh, moving parts one each */
  const parts=mv.map(([p,fn])=>{g.remove(p);const b=bake(p),q=new THREE.Group();q.position.copy(p.position);p.position.set(0,0,0);q.add(...bake(p).children);return[q,fn]});const still=bake(g),all=new THREE.Group();all.add(...still.children,...parts.map(p=>p[0]));if(k!==0&&k!==1)all.rotation.y=-.95;hd.add(all);return n=>parts.forEach(([p,fn])=>fn(p,n))}
-const SCULPT_SCALE=[.94,.92,.96,.95,.98,1,1,.96,.98];
+const SCULPT_SCALE=[.94,.92,.96,.95,.98,.8,.98,.92,.98];
 function makeToken(col,k){const g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:new THREE.Color(col).convertSRGBToLinear(),roughness:.35,metalness:.1});mat.emissive=new THREE.Color(0);
  const M=(geo,m,y)=>{const o=new THREE.Mesh(geo,m);o.position.y=y;g.add(o);return o};M(new THREE.CylinderGeometry(.31,.34,.06,36),mat,.03);M(new THREE.TorusGeometry(.31,.018,8,40),chrome,.062).rotation.x=Math.PI/2;
  const hd=new THREE.Group();g.add(hd);const move=sculpt(k,hd);hd.children[0].scale.setScalar(SCULPT_SCALE[k]);hd.children[0].position.y=-.03;
@@ -1005,7 +1029,7 @@ function log(t){const el=document.createElement('div');el.textContent=t;const L=
 function setStatus(t){$('#status').textContent=t}
 let cardCur=-1,cardT=0;function render(){if(cur!==cardCur){if(cur<cardCur&&PL.length>1)setTimeout(roundWave,D(500));const sc=cur;if(sc>=0)setTimeout(()=>{if(cur===sc)sunShaft(sc)},60);cardCur=cur;cardT=performance.now()}const cardAge=performance.now()-cardT;$('#hud').innerHTML=PL.map((p,i)=>`<div class="pl panel ${i===cur?cardAge<800?'on turnin':'on':''} ${p.out?'out':''}" data-p="${i}" style="--pc:${p.col}" role="button" tabindex="0" title="See ${esc(p.name)}'s properties"><span class="dot" style="background:${p.col}"></span><b>${esc(p.name)}${p.ai?'':' ★'}</b><span class="cash" data-c="${i}">${p.out?'out':'$'+Math.round(p.shown)}</span>
  <div class="chips">${SP.filter(s=>s.owner===i).map(s=>`<i style="background:${s.t==='prop'?GROUPS[s.g][0]:s.t==='rail'?'#4a5a60':'#f4b400'};opacity:${s.mort?.3:1}"></i>`).join('')}</div>
- ${p.jail?'<span class="tag">In detention</span>':p.passes?`<span class="tag">${p.passes} release pass</span>`:''}</div>`).join('');if(profI>=0)drawProfile(profI)}
+ ${p.jail?'<span class="tag">In detention</span>':p.passes?`<span class="tag">${p.passes} release pass</span>`:''}${p.pw!=null&&POW[p.pw]&&!p.out?`<span class="tag pw ${p.pwUsed?'used':''}" style="--tc:${POW[p.pw].c}" title="${POW[p.pw].n}: ${POW[p.pw].d}${p.pwUsed?' (used)':''}">${POW[p.pw].n}</span>`:''}${p.shield?'<span class="tag">Shell Shield up</span>':''}${p.sting?'<span class="tag">Stinging: double rent</span>':''}${p.skip?'<span class="tag">Inked: misses next turn</span>':''}</div>`).join('');drawSea();if(profI>=0)drawProfile(profI)}
 function showDeed(sp,roll){const d=$('#deed');if(!sp||!ownable(sp)){d.classList.remove('show');return}
  const own=sp.owner==null?'For sale':'Owned by '+esc(PL[sp.owner].name)+(sp.mort?' (mortgaged)':'');let body='';
  if(sp.t==='prop'){const L=['Rent','With 1 home','With 2 homes','With 3 homes','With 4 homes','With a tower'];
@@ -1135,12 +1159,14 @@ async function rollDice(force){diceIdle=false;const r=force||[rnd6(),rnd6()],dbl
  tween(1500,e=>{ts.scale.setScalar(e<.2?ease.back(e/.2)*2.3:2.3);ts.material.rotation=Math.sin(e*12)*(1-e)*.25;ts.position.y=TOP+3+e*.6;ts.material.opacity=e>.75?(1-e)/.25:1}).then(()=>{scene.remove(ts);ts.material.map.dispose();ts.material.dispose()});
  return r}
 /* movement */
-async function hop(p,i,to){const tk=tokens[i],a=tk.position.clone(),b=restPos(i,to);sfx.hop();dust(a.clone().setY(TOP+.05),p.col,4);
- const dv=b.clone().sub(a).setY(0).normalize(),flip=(tk.userData.hops=(tk.userData.hops||0)+1)%4===0,pc=new THREE.Color(p.col).getHex();ride(i,dv);prints(a,p.col);if(flip)tone(880,.12,'triangle',.04,1320);
- await tween(D(flip?320:240),e=>{if(Math.random()<.6)trail(tk.position.clone().setY(tk.position.y+.4),Math.random()<.3?0xffffff:pc,.07);tk.position.lerpVectors(a,b,e);tk.position.y=TOP+Math.sin(Math.PI*e)*1.25;const sq=e<.15?1-Math.sin(e/.15*Math.PI)*.18:1+Math.sin(Math.PI*e)*.18;tk.scale.set(1/Math.sqrt(sq),sq,1/Math.sqrt(sq));const ln=flip?ease.inout(e)*Math.PI*2:Math.sin(Math.PI*e)*.32;tk.rotation.x=dv.z*ln;tk.rotation.z=-dv.x*ln;if(flip)tk.position.y+=Math.sin(Math.PI*e)*.6});tk.scale.set(1,1,1);tk.rotation.x=tk.rotation.z=0;if(flip)starPop(b.clone().setY(TOP+.3),pc,6);p.pos=to;tileGlow(to,p.col,500);focusOn(b);bump(i,to)}
+/* how each creature travels: h height, yaw side-to-side turn, roll rocking, spin whole turns, sq stretch */
+const WALKS={4:{h:.9,yaw:0,roll:.1,spin:0,sq:.3},5:{h:.38,yaw:.85,roll:.22,spin:0,sq:.1},6:{h:.6,yaw:.16,roll:.34,spin:0,sq:.08},7:{h:1.5,yaw:0,roll:0,spin:1,sq:.42},8:{h:.3,yaw:.5,roll:.12,spin:0,sq:.06}};
+async function hop(p,i,to){const tk=tokens[i],a=tk.position.clone(),b=restPos(i,to),W=WALKS[p.ck]||{h:1.25,yaw:0,roll:0,spin:0,sq:.18};sfx.hop();dust(a.clone().setY(TOP+.05),p.col,4);
+ const dv=b.clone().sub(a).setY(0).normalize(),flip=(tk.userData.hops=(tk.userData.hops||0)+1)%4===0&&!WALKS[p.ck],pc=new THREE.Color(p.col).getHex();ride(i,dv);prints(a,p.col);if(flip)tone(880,.12,'triangle',.04,1320);
+ await tween(D(flip?320:240),e=>{if(Math.random()<.6)trail(tk.position.clone().setY(tk.position.y+.4),Math.random()<.3?0xffffff:pc,.07);tk.position.lerpVectors(a,b,e);tk.position.y=TOP+Math.sin(Math.PI*e)*W.h;const sq=e<.15?1-Math.sin(e/.15*Math.PI)*W.sq:1+Math.sin(Math.PI*e)*W.sq,sw=Math.sin(Math.PI*2*e);tk.scale.set(1/Math.sqrt(sq),sq,1/Math.sqrt(sq));const ln=flip?ease.inout(e)*Math.PI*2:Math.sin(Math.PI*e)*.32;tk.rotation.x=dv.z*ln*(W.h>1?1:.4)+dv.x*sw*W.roll;tk.rotation.z=-dv.x*ln*(W.h>1?1:.4)+dv.z*sw*W.roll;tk.rotation.y=sw*W.yaw+W.spin*ease.inout(e)*Math.PI*2;if(flip)tk.position.y+=Math.sin(Math.PI*e)*.6});tk.scale.set(1,1,1);tk.rotation.x=tk.rotation.y=tk.rotation.z=0;if(flip)starPop(b.clone().setY(TOP+.3),pc,6);p.pos=to;tileGlow(to,p.col,500);focusOn(b);bump(i,to)}
 async function walk(p,n){const i=PL.indexOf(p);{const tk=tokens[i];tone(220,.2,'sine',.04,440);await tween(D(260),e=>{const sy=1-Math.sin(e*Math.PI/2)*.3;tk.scale.set(1/Math.sqrt(sy),sy,1/Math.sqrt(sy));tk.rotation.y=Math.sin(e*Math.PI*3)*.25});tk.scale.set(1,1,1);tk.rotation.y=0;dust(tk.position.clone().setY(TOP+.05),0xffffff,10)}
  if(n>0)destMark((p.pos+n)%40,p.col,D(n*250+700));
- tokens[i].userData.fly=1;tone(700,.3,'sawtooth',.015,1400);for(let k=0;k<Math.abs(n);k++){const to=(p.pos+(n>0?1:39))%40;await hop(p,i,to);if(to===0&&n>0){gain(p,200,'Passed Start');if(spdOn&&!p.gone){p.gone=1;log(`${p.name} can now use the Speed Die.`)}burst(frame(0).c,0xffd27a);chest(p)}}
+ tokens[i].userData.fly=1;tone(700,.3,'sawtooth',.015,1400);for(let k=0;k<Math.abs(n);k++){const to=(p.pos+(n>0?1:39))%40;await hop(p,i,to);if(to===0&&n>0){gain(p,200,'Passed Start');perk(p,'start');if(spdOn&&!p.gone){p.gone=1;log(`${p.name} can now use the Speed Die.`)}burst(frame(0).c,0xffd27a);chest(p)}}
  tokens[i].userData.fly=0;dust(tokens[i].position,0xffffff,6);ripple(tokens[i].position,p.col);starPop(tokens[i].position.clone().setY(TOP+.4),new THREE.Color(p.col).getHex(),10);heroSpin(tokens[i]);const tk=tokens[i];await tween(D(380),e=>{const sy=1-Math.sin(e*Math.PI*2)*.28*(1-e);tk.scale.set(1/Math.sqrt(sy),sy,1/Math.sqrt(sy))});tk.scale.set(1,1,1)}
 async function walkTo(p,t){let n=(t-p.pos+40)%40;await walk(p,n)}
 async function sendJail(p){const i=PL.indexOf(p),tk=tokens[i];say(p,'Not fair!');p.jail=true;p.jt=0;sfx.jail();log(`${p.name} is sent to Detention.`);
@@ -1179,24 +1205,24 @@ async function bankrupt(p,cred){if(alive().length<=1){p.cash=Math.max(0,p.cash);
 
 /* landing */
 async function land(p,roll,near){const sp=SP[p.pos],pi=PL.indexOf(p);pillar(p.pos,sp.t==='prop'?GROUPS[sp.g][0]:p.col);landShow(p.pos);boardLights('flash',p.col,1400);splash(tpos(p).clone(),new THREE.Color(p.col).getHex());
- if(ownable(sp)){showDeed(sp);
+ if(ownable(sp)){showDeed(sp);if(sp.t==='rail')perk(p,'ferry');
   if(sp.owner==null){const can=p.cash>=sp.price;let buy,pass=false;
    if(p.ai){const completes=sp.g&&gProps(sp.g).every(s=>s===sp||s.owner===pi);buy=can&&(p.cash-sp.price>=(completes?40:130));await sleep(D(700))}
    else if(can){setStatus(`${sp.n} is for sale — $${sp.price}`);const k=await ask([{k:1,label:`Buy for $${sp.price}`,pri:1},{k:0,label:'Auction it'},{k:2,label:'Pass'}]);buy=k===1;pass=k===2}else{buy=false;say(p,'Too pricey!');setStatus(`You can't afford ${sp.n} ($${sp.price}).`);pass=(await ask([{k:0,label:'Auction it',pri:1},{k:2,label:'Pass'}]))===2}
-   if(buy){say(p,'Mine!');petals(frame(sp.i).c);p.cash-=sp.price;sp.owner=pi;sfx.coin();coinFly(tpos(p),frame(sp.i).c,5);deedFly(sp,bank,tpos(p));floatText(tokens[pi].position,'-$'+sp.price,'#ffd27a');log(`${p.name} buys ${sp.n}`);setMarker(sp);dust(frame(sp.i).c,PCOL[pi],14);render();showDeed(sp)}
+   if(buy){say(p,'Mine!');petals(frame(sp.i).c);p.cash-=sp.price;sp.owner=pi;sfx.coin();coinFly(tpos(p),frame(sp.i).c,5);deedFly(sp,bank,tpos(p));floatText(tokens[pi].position,'-$'+sp.price,'#ffd27a');log(`${p.name} buys ${sp.n}`);setMarker(sp);dust(frame(sp.i).c,PCOL[pi],14);perk(p,'buy');render();showDeed(sp)}
    else if(pass){say(p,'No thanks!');heroSpin(tokens[pi]);ripple(frame(sp.i).c,0xffffff,1.6);tone(420,.18,'triangle',.04,260);log(`${p.name} passes on ${sp.n}. The bank keeps it.`);setStatus(`${p.name} passes. ${sp.n} stays for sale.`);showDeed(null);await sleep(D(500))}
    else await auction(sp,p)}
   else if(sp.owner===pi){const tk=tokens[pi];await tween(D(600),e=>{tk.rotation.y=ease.out(e)*Math.PI*2;tk.position.y=TOP+Math.sin(Math.PI*e)*.5});tk.rotation.y=0}
-  else if(sp.owner!==pi){let r=rentOf(sp,roll);if(near&&r)r=near==='rail'?r*2:roll*10;if(r>0){const tk=tokens[pi];tween(D(500),e=>{tk.rotation.z=Math.sin(e*Math.PI*6)*.25*(1-e)});setStatus(`${p.name} owes rent on ${sp.n}`);await sleep(D(500));await pay(p,r,PL[sp.owner],`rent on ${sp.n}`)}else {say(p,'Phew!');log(`${sp.n} is mortgaged — no rent`)}}
+  else if(sp.owner!==pi){let r=rentOf(sp,roll);if(near&&r)r=near==='rail'?r*2:roll*10;r=seaRent(p,sp,r);if(r>0){const tk=tokens[pi];tween(D(500),e=>{tk.rotation.z=Math.sin(e*Math.PI*6)*.25*(1-e)});setStatus(`${p.name} owes rent on ${sp.n}`);await sleep(D(500));const ow=PL[sp.owner];await pay(p,r,ow,`rent on ${sp.n}`);perk(p,'rent',r);perk(ow,'collect')}else if(!seaNo){say(p,'Phew!');log(`${sp.n} is mortgaged — no rent`)}}
   await sleep(D(400));return}
  if(sp.t==='tax'){let amt=sp.amt;if(sp.inc){const w=Math.round(worthOf(p)*.1);let ten;if(p.ai){ten=w<sp.amt;await sleep(D(600))}else{setStatus('Tide Tax: choose before your worth is counted.');ten=(await ask([{k:0,label:'Pay $200',pri:1},{k:1,label:'Pay 10% of my worth'}]))===1}
    if(ten){amt=w;log(`${p.name} is worth $${worthOf(p)}, so 10% is $${w}.`)}}
-  await pay(p,amt,null,sp.n);return}
+  await pay(p,amt,null,sp.n);perk(p,'tax');return}
  if(sp.t==='gojail'){await sendJail(p);return}
  if(sp.t==='fortune'||sp.t==='vault'){await drawCard(p,sp.t,roll);return}
- if(sp.t==='jail'&&!p.jail){log(`${p.name} is just visiting Detention.`);floatText(tpos(p),'Just visiting','#ffffff')}
- if(sp.t==='park')log(`${p.name} rests in Calm Waters. Nothing to pay, nothing to collect.`)}
-async function drawCard(p,kind,roll){const card=decks[kind].shift(),[txt,fx]=card;if(!fx.pass)decks[kind].push(card);sfx.card();
+ if(sp.t==='jail'&&!p.jail){log(`${p.name} is just visiting Detention.`);floatText(tpos(p),'Just visiting','#ffffff');perk(p,'rest')}
+ if(sp.t==='park'){log(`${p.name} rests in Calm Waters.`);perk(p,'rest')}}
+async function drawCard(p,kind,roll){const card=decks[kind].shift(),[txt,fx]=card;if(!fx.pass)decks[kind].push(card);sfx.card();perk(p,'card');
  await cardSwirl(kind);const dk=decks3d[kind],c=new THREE.Mesh(new THREE.BoxGeometry(2.3,.03,3.2),new THREE.MeshStandardMaterial({color:dk.col}));c.position.copy(dk.g.position).setY(TOP+.34);c.rotation.y=Math.PI/4;scene.add(c);
  await tween(D(500),e=>{c.position.y=TOP+.34+ease.out(e)*3;c.rotation.z=e*Math.PI;c.material.opacity=1-e;c.material.transparent=true});scene.remove(c);await gadgetPop(dk.g.position.clone().setY(TOP),dk.col);
  const col=kind==='fortune'?'#ffd23f':'#ff5fa2';
@@ -1219,7 +1245,7 @@ const canBuild=(p,s)=>{const pi=PL.indexOf(p),G=gProps(s.g);return s.t==='prop'&
 const canSell=(p,s)=>s.t==='prop'&&s.h>0&&s.h===Math.max(...gProps(s.g).map(x=>x.h));
 const lift=s=>Math.ceil(s.price*.55),canMort=(p,s)=>!s.mort&&(s.t!=='prop'||gProps(s.g).every(x=>!x.h));
 function sellOne(p,s){const c=GROUPS[s.g][1]/2;if(s.h===5){towersLeft++;const take=Math.min(4,housesLeft);housesLeft-=take;p.cash+=c*(5-take);s.h=take}else{housesLeft++;s.h--;p.cash+=c}}
-async function build(p,s){say(p,s.h===4?'Tower time!':'Ta-da!');p.cash-=GROUPS[s.g][1];if(s.h<4)housesLeft--;else{towersLeft--;housesLeft+=4}s.h++;log(`${p.name} builds ${s.h===5?'a tower':'a home'} on ${s.n}`);render();await syncBuild(s);showDeed(s)}
+async function build(p,s){say(p,s.h===4?'Tower time!':'Ta-da!');p.cash-=GROUPS[s.g][1];if(s.h<4)housesLeft--;else{towersLeft--;housesLeft+=4}s.h++;log(`${p.name} builds ${s.h===5?'a tower':'a home'} on ${s.n}`);perk(p,'build');render();await syncBuild(s);showDeed(s)}
 async function aiBuild(p){const pi=PL.indexOf(p);
  for(const s of SP)if(s.owner===pi&&s.mort&&p.cash-lift(s)>=350){s.mort=false;p.cash-=lift(s);setMarker(s);log(`${p.name} lifts the mortgage on ${s.n}.`)}
  let guard=0;while(guard++<12){const opts=SP.filter(s=>s.owner===pi&&canBuild(p,s)&&p.cash-GROUPS[s.g][1]>=220);if(!opts.length)break;await build(p,opts.sort((a,b)=>b.price-a.price)[0])}render()}
@@ -1316,9 +1342,82 @@ async function auction(sp,starter){const order=[];for(let k=0;k<PL.length;k++){c
  if(lead){view(null,`<b style="font-size:20px">SOLD to <span style="color:${lead.col}">${esc(lead.name)}</span> for $${high}!</b>`);await sleep(D(900));closeModal();auctionClose();
   say(lead,'Sold to me!');const li=PL.indexOf(lead);lead.cash-=high;sp.owner=li;coinFly(tpos(lead),frame(sp.i).c,6);deedFly(sp,bank,tpos(lead));await gavel(sp);setMarker(sp);banner('Sold!',`${lead.name} · $${high}`,lead.col);log(`${lead.name} wins ${sp.n} at auction for $${high}.`);render();showDeed(sp)}
  else{view(null,'No bids. The bank keeps it.');await sleep(D(900));closeModal();auctionClose();log(`No one bid on ${sp.n}.`)}}
+/* sea powers, tides and the quick game */
+const SEA={pw:true,tide:true,quick:false},QROUNDS=12,own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const POW=[
+ {id:'whale',n:'Whale Push',d:'Push a rival 3 spaces back.',c:'#5fb2ff'},
+ {id:'ink',n:'Octopus Ink',d:'A rival misses their next turn.',c:'#a58bff'},
+ {id:'shell',n:'Shell Shield',d:'The next rent you owe is cancelled.',c:'#ffb84f'},
+ {id:'dash',n:'Dolphin Dash',d:'Roll a third die this turn and move further.',c:'#2fe0d0'},
+ {id:'pearl',n:'Pearl Fortune',d:'Collect $150 from the bank.',c:'#f2f5f7'},
+ {id:'kraken',n:'Kraken Grab',d:'Take up to $100 from the richest rival.',c:'#ff6f8a'},
+ {id:'current',n:'Current Ride',d:'Ride straight to Start, collect $200, then roll.',c:'#4fe3ff'},
+ {id:'sting',n:'Jellyfish Sting',d:'Until your next turn, rent paid to you is doubled.',c:'#ff8ad0'}];
+/* every token has one small bonus, in the same order as the tokens */
+const PERK=[['start',20,'Royal tribute','$20 extra at Start'],['tax',50,'Many heads','$50 back on every tax'],['buy',10,'Trade deal','$10 back when you buy where you land'],['rest',25,'Good rest','$25 for visiting Detention or resting in Calm Waters'],['ferry',15,'Ferry friend','$15 when you land on a ferry'],['build',10,'Busy claws','$10 back on every building'],['rent',10,'Hard shell','up to $10 back when you pay rent'],['card',10,'Eight arms','$10 whenever you draw a card'],['collect',10,'Big bite','$10 extra when you collect rent']];
+function perk(p,on,max=99){const K=p&&PERK[p.ck];if(!SEA.pw||!K||K[0]!==on||p.out||over||alive().length<2)return;gain(p,Math.min(K[1],max),K[2])}
+const EVS={flood:{n:'High Tide',c:'#5fc8ff'},gold:{n:'Golden Current',c:'#ffd23f'},storm:{n:'Storm',c:'#b9c6d8'},treasure:{n:'Treasure Tide',c:'#7dffb0'}};
+const COLN={A:'brown',B:'light blue',C:'pink',D:'orange',E:'red',F:'yellow',G:'green',H:'dark blue'};
+let round=1,rMax=0,doneR=new Set(),ev=null,lastEv='',quickEnd=false,seaNo=false;
+const hexOf=c=>new THREE.Color(c).getHex(),rivals=p=>PL.filter(q=>q!==p&&!q.out);
+function evText(){if(!ev||!own(EVS,ev.id))return'';const E=EVS[ev.id];
+ return `<b>${E.n}</b> · `+(ev.id==='flood'?`the ${COLN[ev.g]||''} streets are flooded: no rent there`:ev.id==='gold'?'all rent is doubled':ev.id==='storm'?'all rent is halved':'everyone found $50')+' this round'}
+function drawSea(){const el=$('#seaEv');if(!el)return;const parts=[];if(rMax&&PL.length)parts.push(`Round ${Math.min(round,rMax)} of ${rMax}`);const t=evText();if(t)parts.push(t);
+ const html=parts.join(' · ');if(el.dataset.h===html)return;el.dataset.h=html;el.innerHTML=html;el.style.setProperty('--ec',ev&&own(EVS,ev.id)?EVS[ev.id].c:'#ffe9c8');el.classList.remove('on');if(html){void el.offsetWidth;el.classList.add('on')}}
+function dealPowers(){const o=shuffle(POW.map((_,i)=>i));PL.forEach((p,i)=>{p.pw=SEA.pw?o[i%o.length]:null;p.pwUsed=false;p.shield=0;p.sting=0;p.skip=0;p.dash=0});
+ round=1;doneR=new Set();ev=null;lastEv='';quickEnd=false;rMax=SEA.quick?QROUNDS:0;
+ if(SEA.pw)log('Everyone holds one sea power. It works once per game, before you roll.');if(rMax)log(`Quick game: after ${rMax} rounds the richest player wins.`)}
+/* a visual for each sea event, sent to everyone watching online */
+function seaFx(id,g){if(!own(EVS,id))return;const E=EVS[id];
+ if(id==='flood'&&own(GROUPS,g)){banner('High Tide!',`The ${COLN[g]} streets are flooded: no rent there this round`,E.c);gProps(g).forEach((s,q)=>setTimeout(()=>{surge(s.i,'#35c8f0');tileGlow(s.i,'#4fc3ff',2200)},q*260));tone(196,.6,'sine',.05,392)}
+ else if(id==='gold'){banner('Golden Current!','All rent is doubled this round',E.c);boardLights('rainbow',null,2600);coinRain(3800);tone(784,.2,'triangle',.05);tone(1046,.3,'triangle',.05,0,.15)}
+ else if(id==='storm'){banner('Storm!','All rent is halved this round',E.c);skyBolt();setTimeout(skyBolt,700);shower();tone(70,1.2,'sawtooth',.04,40)}
+ else if(id==='treasure'){banner('Treasure Tide!','Everyone collects $50',E.c);boardLights('flash','#7dffb0',1600)}}
+async function newRound(){const was=ev;ev=null;if(was&&own(EVS,was.id))log(`${EVS[was.id].n} is over.`);
+ if(rMax&&round>rMax){quickEnd=true;render();banner('Time!',`${rMax} rounds played: the richest player wins`,'#ffd23f');log(`${rMax} rounds played. Counting everyone's fortune…`);await sleep(D(1800));return true}
+ if(rMax&&round===rMax){banner('Last round!',`Round ${round} of ${rMax}`,'#ffd23f');log(`Round ${round} of ${rMax}: the last round!`);await sleep(D(1300))}
+ if(SEA.tide&&round>=3&&round%3===0){const ids=Object.keys(EVS).filter(k=>k!==lastEv),id=ids[Math.random()*ids.length|0];lastEv=id;
+  if(id==='flood'){const gs=Object.keys(GROUPS),sc=g=>gProps(g).filter(x=>x.owner!=null).length+Math.random()*.5;ev={id,g:gs.sort((a,b)=>sc(b)-sc(a))[0]}}else ev={id};
+  render();seaFx(ev.id,ev.g||'');log(`Sea event: ${EVS[id].n}!`);await sleep(D(1900));
+  if(id==='treasure')for(const q of alive()){gain(q,50,'Treasure Tide');await sleep(D(220))}}
+ render();return false}
+function seaRent(p,sp,r){seaNo=false;if(!r)return r;const o=PL[sp.owner];
+ if(ev&&ev.id==='flood'&&sp.g===ev.g){seaNo=true;say(p,'Splash!');surge(sp.i,'#35c8f0');log(`High Tide: ${sp.n} is flooded, so no rent.`);return 0}
+ if(ev&&ev.id==='gold'){r*=2;log('Golden Current: the rent is doubled.')}
+ if(ev&&ev.id==='storm'){r=Math.ceil(r/2);log('Storm: the rent is halved.')}
+ if(o&&o.sting){r*=2;log(`Jellyfish Sting: ${o.name} collects double.`)}
+ if(p.shield){p.shield=0;seaNo=true;banner('Shell Shield!',`${p.name} pays no rent`,POW[2].c);say(p,'Blocked!');burst(tpos(p).clone(),hexOf(POW[2].c));log(`${p.name}'s Shell Shield cancels the $${r} rent on ${sp.n}.`);render();return 0}
+ return r}
+/* Current Ride: the token rides a wave across the board to Start */
+async function rideFx(p){const i=PL.indexOf(p),tk=tokens[i];if(!tk)return;const a=tk.position.clone(),b=restPos(i,0);ripple(a,0x4fe3ff,1.6);
+ await tween(D(1500),e=>{const k=ease.inout(e);tk.position.lerpVectors(a,b,k);tk.position.y=a.y+(b.y-a.y)*k+Math.sin(Math.PI*e)*3.2;tk.rotation.y=e*Math.PI*4;if(Math.random()<.3)dust(tk.position,0x9ff0ff,2)});
+ tk.rotation.y=0;tk.position.copy(b);ripple(b,0x4fe3ff,1.8);dust(b,0xffffff,12)}
+async function pickRival(p,title,list){if(p.ai)return list.slice().sort((a,b)=>worthOf(b)-worthOf(a))[0];
+ const pi=PL.indexOf(p),ctl0=ctl;ctl=pi;const k=await new Promise(r=>{modal(`<h2 style="font-size:26px">${title}</h2><div class="abtns" style="margin-top:14px">${list.map(q=>`<button data-k="${PL.indexOf(q)}">${esc(q.name)} · $${q.cash}</button>`).join('')}<button data-k="-1">Cancel</button></div>`);$('#mbox').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>r(+b.dataset.k))});
+ closeModal();ctl=ctl0;return k>=0&&PL[k]&&!PL[k].out?PL[k]:null}
+async function usePower(p){if(!SEA.pw||p.pw==null||p.pwUsed||p.out||over)return false;const P=POW[p.pw];let t=null;
+ if(P.id==='whale'||P.id==='ink'){const L=rivals(p).filter(q=>P.id==='ink'?!q.skip:!q.jail);if(!L.length){if(!p.ai)setStatus('There is no rival to use it on right now.');return false}
+  t=await pickRival(p,P.id==='whale'?'Whale Push: who swims 3 spaces back?':'Octopus Ink: who misses a turn?',L);if(!t)return false}
+ p.pwUsed=true;banner(P.n,`${p.name}: ${P.d}`,P.c);burst(tpos(p).clone(),hexOf(P.c));flash(p,hexOf(P.c));say(p,'Sea power!');log(`${p.name} uses ${P.n}!`);sfx.card();render();await sleep(D(900));
+ if(P.id==='whale'){say(t,'Whoa!');await walk(t,-3);log(`${t.name} is pushed back to ${SP[t.pos].n}.`)}
+ else if(P.id==='ink'){t.skip=1;say(t,"I can't see!");splash(tpos(t).clone(),0x3a2a6a);log(`${t.name} will miss their next turn.`)}
+ else if(P.id==='shell'){p.shield=1;log(`The next rent ${p.name} owes is cancelled.`)}
+ else if(P.id==='dash'){p.dash=1;log(`${p.name} rolls a third die this turn.`)}
+ else if(P.id==='pearl')gain(p,150,'Pearl Fortune');
+ else if(P.id==='kraken'){const r=rivals(p).sort((a,b)=>b.cash-a.cash)[0],amt=r?Math.min(100,Math.max(0,r.cash)):0;
+  if(amt){r.cash-=amt;p.cash+=amt;cannon(r,p,true);say(r,'Hey!');floatText(tpos(r),'-$'+amt,'#ff8a7a');setTimeout(()=>floatText(tpos(p),'+$'+amt,'#7dffb0'),400);log(`${p.name} grabs $${amt} from ${r.name}.`)}else log('No rival has any cash to grab.')}
+ else if(P.id==='current'){say(p,'Wheee!');await rideFx(p);p.pos=0;placeAll();gain(p,200,'Current Ride to Start');burst(frame(0).c,0xffd27a)}
+ else if(P.id==='sting'){p.sting=1;log(`Until ${p.name}'s next turn, rent paid to them is doubled.`)}
+ render();return true}
+async function aiPower(p){if(!SEA.pw||p.pw==null||p.pwUsed||p.jail||p.out)return;const P=POW[p.pw],pi=PL.indexOf(p),R=rivals(p),last=rMax&&round>=rMax-1;
+ const ahead=m=>{for(let k=2;k<=12;k++){const s=SP[(p.pos+k)%40];if(ownable(s)&&s.owner!=null&&s.owner!==pi&&rentOf(s,7)>=m)return true}return false};
+ const go={pearl:p.cash<350,kraken:R.some(q=>q.cash>=400),whale:round>=3&&Math.random()<.3,ink:round>=3&&Math.random()<.3,shell:ahead(150),dash:round>=2&&Math.random()<.25,current:p.pos>=26,sting:SP.some(s=>s.owner===pi&&s.h>0)||SP.filter(s=>s.owner===pi).length>=5}[P.id]||last;
+ if(go&&await usePower(p))await sleep(D(500))}
 /* turns */
 async function rollFor(p){if(!p.ai){setStatus(`Your turn, ${p.name}. Roll the dice.`);diceIdle=true;
-  while(true){const k=await ask([{k:'roll',label:'Roll dice',pri:1},{k:'m',label:'Manage city'}]);if(k==='roll')break;await openManage(p);render()}}
+  while(true){const pw=SEA.pw&&p.pw!=null&&!p.pwUsed&&!p.jail&&!p.dash?POW[p.pw]:null,k=await ask([{k:'roll',label:'Roll dice',pri:1},...(pw?[{k:'pw',label:`Use ${pw.n}`}]:[]),{k:'m',label:'Manage city'}]);if(k==='roll')break;
+   if(k==='pw'){await usePower(p);setStatus(`Your turn, ${p.name}. Roll the dice.`);diceIdle=true;continue}
+   await openManage(p);render()}}
  else{setStatus(`${p.name} is rolling…`);await sleep(D(500))}
  const r=await rollDice(),free=p.jail&&r[0]===r[1];if(free){say(PL[cur],'Lucky!');boardLights('rainbow',null,2600);dice.forEach(d=>{dust(d.g.position,0xffd27a,18);ripple(d.g.position,0xffd27a,1.2)});banner('Doubles!','',`#ffd27a`);tone(1320,.15,'triangle',.05);tone(1760,.25,'triangle',.05,0,.12)}setStatus(`${p.name} rolled ${r[0]} + ${r[1]} = ${r[0]+r[1]}${free?' — doubles!':''}`);await sleep(D(350));return r}
 /* the optional third die: 1, 2, 3, a ferry (choose your move) and two tridents (move again) */
@@ -1360,19 +1459,23 @@ async function jailTurn(p){
  if(a===b){p.jail=false;p.jt=0;log(`${p.name} rolls doubles and walks free!`);await walk(p,a+b);await land(p,a+b);return'moved'}
  if(++p.jt>=3){p.jail=false;p.jt=0;await pay(p,50,null,'third failed roll');if(p.out)return'moved';await walk(p,a+b);await land(p,a+b);return'moved'}
  log(`${p.name} stays in Detention.`);return'stay'}
-async function playTurn(){if(over)return;const p=PL[cur];if(p.out)return nextTurn();render();focusOn(tokens[cur].position);showDeed(null);
+async function playTurn(){if(over)return;const p=PL[cur];if(p.out)return nextTurn();
+ if(doneR.has(p)){doneR.clear();round++;if(await newRound())return nextTurn()}doneR.add(p);if(p.sting){p.sting=0;log(`${p.name}'s Jellyfish Sting wears off.`)}render();focusOn(tokens[cur].position);showDeed(null);
  const humans=PL.filter(q=>!q.ai&&!q.out).length;banner(p.name,p.ai?'is thinking…':p.jail?'is in Detention':'your move',p.col);ownWave(p);say(p,['My turn!','Here I go!',"Let's go!",'Watch this!'][Math.random()*4|0]);
  {const tk=tokens[cur],y0=tk.position.y;ripple(tk.position,p.col,1.4);await tween(D(650),e=>{tk.position.y=y0+Math.sin(Math.PI*e)*1.3;tk.rotation.y=ease.out(e)*Math.PI*2;const s2=1+Math.sin(Math.PI*e)*.15;tk.scale.setScalar(s2)});tk.position.y=y0;tk.rotation.y=0;tk.scale.setScalar(1);dust(tk.position,p.col,8);starPop(tk.position.clone().setY(TOP+.5),new THREE.Color(p.col).getHex(),12)}
  if(!p.ai&&humans>1&&NET.mode==='local'){await new Promise(r=>{modal(`<div class="hand"><div class="av" style="background:radial-gradient(circle at 35% 30%,#fff8,${p.col} 60%)"></div><p style="color:var(--muted);margin:0">Pass the device to</p><h2 style="color:${p.col}">${esc(p.name)}</h2><p style="color:var(--muted)">Cash $${p.cash} · ${SP.filter(s=>s.owner===cur).length} properties</p><button class="pri" id="hOk">I'm ready</button></div>`);const b=$('#hOk');b.focus();b.onclick=()=>{closeModal();r()}})}
+ if(p.skip){p.skip=0;banner('Inked!',`${p.name} misses this turn`,POW[1].c);say(p,"I can't see!");log(`${p.name} is lost in octopus ink and misses this turn.`);await sleep(D(1200));return endTurn(p)}
  if(p.jail){const r=await jailTurn(p);if(r!=='free')return endTurn(p)}
+ if(p.ai)await aiPower(p);
  /* one roll per turn: whatever the dice show, the next player plays */
- if(!p.out){const[a,b]=await rollFor(p);if(spdOn&&p.gone)await speedMove(p,a,b);else{await walk(p,a+b);await land(p,a+b)}}
+ if(!p.out&&!over){const[a,b]=await rollFor(p);let x=0;if(p.dash){p.dash=0;x=rnd6();banner('Dolphin Dash!',`The third die shows ${x}`,POW[3].c);say(p,`+${x}!`);log(`${p.name}'s third die shows ${x}: ${a+b+x} spaces in all.`);await sleep(D(1000))}
+  if(spdOn&&p.gone&&!x)await speedMove(p,a,b);else{await walk(p,a+b+x);await land(p,a+b+x)}}
  endTurn(p)}
 async function endTurn(p){render();
  if(!p.out){if(p.ai)await aiBuild(p);else while(true){setStatus('Build, sell, or end your turn.');const k=await ask([{k:'end',label:'End turn',pri:1},{k:'m',label:'Manage city'}]);if(k==='end')break;await openManage(p);render()}}
  nextTurn()}
-function nextTurn(){const A=alive();if(A.length<=1){over=true;const w=A[0];showDeed(null);setStatus(`${w.name} wins!`);winScene(w);confetti();sfx.card();for(let k=0;k<6;k++)setTimeout(()=>fireworks(new THREE.Vector3((Math.random()-.5)*12,TOP,(Math.random()-.5)*12),2),k*900);
-  setTimeout(()=>modal(`<h2 class="win" style="font-size:34px">${esc(w.name)} wins Play Or Die</h2><p style="color:var(--muted)">Final fortune: $${w.cash} in cash and ${SP.filter(s=>s.owner===PL.indexOf(w)).length} properties.</p><button class="pri" onclick="location.reload()">Play again</button>`),D(4200));return}
+function nextTurn(){const A=alive();if(A.length<=1||quickEnd){over=true;const w=quickEnd?A.slice().sort((a,b)=>worthOf(b)-worthOf(a))[0]:A[0];showDeed(null);setStatus(`${w.name} wins!`);winScene(w);confetti();sfx.card();for(let k=0;k<6;k++)setTimeout(()=>fireworks(new THREE.Vector3((Math.random()-.5)*12,TOP,(Math.random()-.5)*12),2),k*900);
+  setTimeout(()=>modal(`<h2 class="win" style="font-size:34px">${esc(w.name)} wins Play Or Die</h2><p style="color:var(--muted)">${quickEnd?`Richest after ${rMax} rounds, worth $${worthOf(w)} in all. `:''}Final fortune: $${w.cash} in cash and ${SP.filter(s=>s.owner===PL.indexOf(w)).length} properties.</p><button class="pri" onclick="location.reload()">Play again</button>`),D(4200));return}
  do cur=(cur+1)%PL.length;while(PL[cur].out);setTimeout(playTurn,D(300))}
 
 /* setup screen */
@@ -1385,7 +1488,7 @@ function charArt(){if(ART.done)return;ART.done=1;try{
  rr.outputEncoding=THREE.sRGBEncoding;const cam=new THREE.PerspectiveCamera(30,W/H,.1,50),ts=tokScale;tokScale=1;
  for(let k=0;k<9;k++){const t=makeToken(PCOL[k],k);sc.add(t);t.rotation.y=.05;
   cam.position.set(0,.85,2.45);cam.lookAt(0,.5,0);rr.render(sc,cam);const body=rr.domElement.toDataURL();
-  const hy=t.userData.hy;const hx=[-.04,0,0,.02,.02,.02,.04,0,.02][k],hc=[.66,.58,.56,.56,.46,.5,.5,.5,.32][k],hd2=[1.75,1.75,1.75,1.75,1.75,1.6,1.6,1.65,1.6][k];cam.position.set(hx,hc+.28,hd2);cam.lookAt(hx,hc,0);rr.render(sc,cam);ART[k]={body,head:rr.domElement.toDataURL()};sc.remove(t)}
+  const hy=t.userData.hy;const hx=[-.04,0,0,.02,.02,.02,.04,0,.02][k],hc=[.66,.58,.56,.56,.46,.2,.2,.42,.32][k],hd2=[1.75,1.75,1.75,1.75,1.75,1.75,1.6,1.65,1.6][k];cam.position.set(hx,hc+.28,hd2);cam.lookAt(hx,hc,0);rr.render(sc,cam);ART[k]={body,head:rr.domElement.toDataURL()};sc.remove(t)}
  tokScale=ts;rr.dispose()}catch(e){}}
 const ARR=c=>`<svg class="arr" viewBox="0 0 40 40"><path d="M20 2 38 22H27v16H13V22H2z" fill="${c}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>`;
 function setChar(seat,k){const o=seatK.indexOf(k);const was=seatK[seat];
@@ -1394,12 +1497,16 @@ function setChar(seat,k){const o=seatK.indexOf(k);const was=seatK[seat];
 function drawSetup(){charArt();const allH=seatAI.slice(0,nP).every(a=>!a),oneH=!seatAI[0]&&seatAI.slice(1,nP).every(a=>a);if(picker>=nP)picker=0;
  $('#mode').innerHTML=`<button data-m="h" class="${allH?'sel':''}">Pass &amp; play</button><button data-m="c" class="${oneH?'sel':''}">Versus computer</button>`;
  $('#mode').querySelectorAll('button').forEach(b=>b.onclick=()=>{save();for(let i=0;i<NMAX;i++)seatAI[i]=b.dataset.m==='c'&&i>0;drawSetup()});
- $('#cnt').innerHTML=[2,3,4,5,6,7,8].map(n=>`<button data-n="${n}" class="${n===nP?'sel':''}" aria-label="${n} players">${n}</button>`).join('')+'<span style="align-self:center;color:#ffe9c8;font-weight:700">players</span>'+`<button id="bSpd" class="${spdOn?'sel':''}" aria-pressed="${spdOn}" title="Optional faster rules: a third die and $1,000 extra each">Speed die ${spdOn?'on':'off'}</button>`;$('#bSpd').onclick=()=>{save();spdOn=!spdOn;drawSetup()};
+ $('#cnt').innerHTML=[2,3,4,5,6,7,8].map(n=>`<button data-n="${n}" class="${n===nP?'sel':''}" aria-label="${n} players">${n}</button>`).join('')+'<span style="align-self:center;color:#ffe9c8;font-weight:700">players</span>';
+ const opt=(id,on,lab,tip)=>`<button id="${id}" class="${on?'sel':''}" aria-pressed="${on}" title="${tip}">${lab} ${on?'on':'off'}</button>`;
+ $('#opts').innerHTML=opt('bPow',SEA.pw,'Sea powers','Each player gets one special power to use once per game')+opt('bTide',SEA.tide,'Tides','Every third round the sea changes the rules: floods, golden currents, storms and treasure')+opt('bQuick',SEA.quick,'Quick game',`About 15 minutes: after ${QROUNDS} rounds the richest player wins`)+opt('bSpd',spdOn,'Speed die','Optional faster rules: a third die and $1,000 extra each');
+ $('#perk').textContent=SEA.pw?`${DEFN[seatK[picker]]}'s bonus: ${PERK[seatK[picker]][3]}.`:'';
+ $('#bSpd').onclick=()=>{save();spdOn=!spdOn;drawSetup()};$('#bPow').onclick=()=>{save();SEA.pw=!SEA.pw;drawSetup()};$('#bTide').onclick=()=>{save();SEA.tide=!SEA.tide;drawSetup()};$('#bQuick').onclick=()=>{save();SEA.quick=!SEA.quick;drawSetup()};
  $('#seats').innerHTML=Array.from({length:nP},(_,i)=>{const k=seatK[i],a=ART[k];return `<div class="pc ${i===picker?'pick':''}" data-p="${i}"><div class="lab" style="color:${SEATC[i]}">Player ${i+1}</div>
   <div class="med ${a?'':'q'}" style="--c:${PCOL[k]}">${a?`<img src="${a.head}" alt="${DEFN[k]}">`:'?'}</div>
   <input id="sn${i}" value="${esc(seatN[i])}" maxlength="12" aria-label="Player ${i+1} name (the ${WHO[k]})"><button data-s="${i}">${seatAI[i]?'Computer':'Human'}</button></div>`}).join('');
  const owner=k=>{const o=seatK.indexOf(k);return o>=0&&o<nP?o:-1};
- $('#stage').innerHTML=TK.map(k=>{const o=owner(k),a=ART[k];return `<button class="ped ${o>=0?'taken':''}" data-k="${k}" style="--d:${k*-.4}s;--pc:${o>=0?SEATC[o]:'#fff'}" title="${DEFN[k]}, the ${WHO[k]}">
+ $('#stage').innerHTML=TK.map(k=>{const o=owner(k),a=ART[k];return `<button class="ped ${o>=0?'taken':''}" data-k="${k}" style="--d:${k*-.4}s;--pc:${o>=0?SEATC[o]:'#fff'}" title="${DEFN[k]}, the ${WHO[k]}. Bonus: ${PERK[k][3]}">
   ${o>=0?`<span class="tag" style="color:${SEATC[o]}">${o+1}P</span>`:''}${a?`<img src="${a.body}" alt="">`:`<div class="q">${DEFN[k][0]}</div>`}<div class="disc"></div><div class="nm">${DEFN[k]}</div>${o>=0?ARR(SEATC[o]):''}</button>`}).join('')
   +`<button class="ped" data-k="r" title="Random pick"><div class="q">?</div><div class="disc"></div><div class="nm">Random</div></button>`;
  $('#cnt').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{save();const n=+b.dataset.n;
@@ -1425,6 +1532,7 @@ function drawProfile(i){const p=PL[i];if(!p){closeProfile();return}profI=i;const
    const rent=s.t==='util'?(SP.filter(x=>x.t==='util'&&x.owner===i).length>1?'10× dice':'4× dice'):'$'+rentOf(s,7);
    return `<div class="prow" style="--i:${n++}" data-s="${s.i}"><i style="background:${col}"></i><div><b>${esc(s.n)}</b><br><small>${bl} · bought $${s.price}</small></div><span class="rt">rent ${rent}</span></div>`}).join('')}).join('');
  $('#pbox').innerHTML=`<div class="phd"><div class="av" style="--c:${p.col}">${ART[p.ck]?`<img src="${ART[p.ck].head}" alt="">`:''}</div><div><h2 style="color:${p.col}">${esc(p.name)}</h2><small>${p.out?'Bankrupt':p.jail?'In detention':p.ai?'Computer player':'Player'}${p.passes?` · ${p.passes} release pass${p.passes>1?'es':''}`:''}</small></div></div>
+  ${SEA.pw&&POW[p.pw]?`<div class="pgrp" style="color:${POW[p.pw].c}">${POW[p.pw].n}${p.pwUsed?' (used)':''}: ${POW[p.pw].d}</div><div class="pgrp">Token bonus: ${PERK[p.ck][3]}</div>`:''}
   <div class="pstats"><div><b>$${p.cash}</b><span>Cash</span></div><div><b>${mine.length}</b><span>Properties</span></div><div><b>$${worth}</b><span>Worth</span></div></div>
   ${sets?`<div class="pgrp"><em>${sets} complete colour set${sets>1?'s':''}</em></div>`:''}
   <div style="max-height:46vh;overflow:auto">${rows||`<div class="pempty">${esc(p.name)} doesn't own any property yet.</div>`}</div>
@@ -1931,7 +2039,7 @@ function share(name,fn,blocking,composite){FX[name]={fn,blocking};return functio
 say=share('say',say);banner=share('banner',banner);floatText=share('floatText',floatText);coinFly=share('coinFly',coinFly);dance=share('dance',dance);droop=share('droop',droop);
 backflip=share('backflip',backflip);dizzy=share('dizzy',dizzy);flash=share('flash',flash);petals=share('petals',petals);splash=share('splash',splash);deedFly=share('deedFly',deedFly);
 gadgetPop=share('gadgetPop',gadgetPop);burst=share('burst',burst);confetti=share('confetti',confetti);fireworks=share('fireworks',fireworks);gavel=share('gavel',gavel);
-surge=share('surge',surge,false,true);cannon=share('cannon',cannon,false,true);goldFount=share('goldFount',goldFount);whirl=share('whirl',whirl,true,true);ownWave=share('ownWave',ownWave);landShow=share('landShow',landShow,false,true);hop=share('hop',hop,true);pillar=share('pillar',pillar);boardLights=share('boardLights',boardLights);destMark=share('destMark',destMark);sendJail=share('sendJail',sendJail,true,true);auctionOpen=share('auctionOpen',auctionOpen,false,true);auctionBid=share('auctionBid',auctionBid,false,true);auctionClose=share('auctionClose',auctionClose,false,true);chest=share('chest',chest,false,true);cardSwirl=share('cardSwirl',cardSwirl,true,true);speedRoll=share('speedRoll',speedRoll,true,true);winScene=share('winScene',winScene,false,true);
+surge=share('surge',surge,false,true);cannon=share('cannon',cannon,false,true);goldFount=share('goldFount',goldFount);whirl=share('whirl',whirl,true,true);ownWave=share('ownWave',ownWave);landShow=share('landShow',landShow,false,true);hop=share('hop',hop,true);pillar=share('pillar',pillar);boardLights=share('boardLights',boardLights);destMark=share('destMark',destMark);sendJail=share('sendJail',sendJail,true,true);auctionOpen=share('auctionOpen',auctionOpen,false,true);auctionBid=share('auctionBid',auctionBid,false,true);auctionClose=share('auctionClose',auctionClose,false,true);chest=share('chest',chest,false,true);cardSwirl=share('cardSwirl',cardSwirl,true,true);speedRoll=share('speedRoll',speedRoll,true,true);winScene=share('winScene',winScene,false,true);seaFx=share('seaFx',seaFx,false,true);rideFx=share('rideFx',rideFx,true);
 {const _roll=rollDice;FX.rollDice={fn:_roll,blocking:true};rollDice=async function(){const r=[rnd6(),rnd6()];
  if(NET.mode==='host'&&!NET.mute){NET.fx.push([++NET.fxId,'rollDice',[r]]);if(NET.fx.length>10)NET.fx.shift();pubSoon()}return _roll(r)}}
 {const _render=render;render=function(){_render();if(NET.mode==='host')pubSoon()}}
@@ -1949,7 +2057,7 @@ function publish(){pubT=0;if(NET.mode!=='host'||!NET.pod)return;
  const key=JSON.stringify([B,M]);if(key!==NET.uiKey){NET.uiKey=key;NET.uiV++}
  const remote=ctl>=0&&PL[ctl]&&PL[ctl].peer;document.body.classList.toggle('remote',!!remote);
  const g={v:0,u:NET.uiV,cur,ctl,di:diceIdle?1:0,ov:over?1:0,
-  P:PL.map(p=>[clean(p.name,12),p.col,p.ck,p.cash,p.pos,p.jail?1:0,p.passes,p.out?1:0,p.ai?1:0,p.peer||'']),
+  P:PL.map(p=>[clean(p.name,12),p.col,p.ck,p.cash,p.pos,p.jail?1:0,p.passes,p.out?1:0,p.ai?1:0,p.peer||'',p.pw==null?-1:p.pw,p.pwUsed?1:0,(p.shield?1:0)|(p.sting?2:0)|(p.skip?4:0)]),ev:ev?[ev.id,ev.g||'']:0,rd:round,rm:rMax,
   O:SP.map(x=>x.owner==null?'.':String(x.owner)).join(''),H:SP.map(x=>x.h||0).join(''),Q:SP.map(x=>x.mort?1:0).join(''),
   st:clean(st,120),B,M,L:[...$('#log').children].slice(-4).map(e=>clean(e.textContent,90)),fx:NET.fx.slice()};
  const size=o=>new TextEncoder().encode(JSON.stringify({g:o})).length;
@@ -1987,11 +2095,13 @@ function clientApply(g){
  if(AS&&!g.M&&!NET.queue.length&&performance.now()-AS.t>6000)auctionClose();
  runQueue();
  g.P.forEach((a,i)=>{const p=PL[i];if(!p)return;p.name=clean(a[0],12);p.cash=money(a[3]);p.jail=!!a[5];p.passes=a[6]|0;p.ai=!!a[8];
+  {const k=a[10]|0,f=a[12]|0;p.pw=k>=0&&k<POW.length?k:null;p.pwUsed=!!a[11];p.shield=f&1;p.sting=f&2?1:0;p.skip=f&4?1:0}
   if(!!a[7]&&!p.out){p.out=true;if(tokens[i])tokens[i].visible=false}p.netPos=pos40(a[4])});
  if(!NET.busy&&!NET.queue.length)settle();
  const O=String(g.O||''),H=String(g.H||''),Q=String(g.Q||'');SP.forEach((x,i)=>{const mq=Q[i]==='1';if(mq!==!!x.mort){x.mort=mq;if(x.owner!=null)setMarker(x)}const o=/^[0-7]$/.test(O[i]||'')?+O[i]:null;if(o!==x.owner&&(o==null||PL[o])){x.owner=o;setMarker(x)}
   const h=Math.max(0,Math.min(5,+H[i]||0));if(x.t==='prop'&&h!==(x.h||0)){x.h=h;syncBuild(x)}});
  cur=Math.max(0,Math.min(PL.length-1,g.cur|0));diceIdle=!!g.di;if(g.ov)over=true;
+ ev=Array.isArray(g.ev)&&typeof g.ev[0]==='string'&&own(EVS,g.ev[0])?{id:g.ev[0],g:typeof g.ev[1]==='string'&&own(GROUPS,g.ev[1])?g.ev[1]:''}:null;round=Math.max(1,Math.min(999,g.rd|0));rMax=Math.max(0,Math.min(99,g.rm|0));
  setStatus(clean(g.st,120));const L=$('#log');L.textContent='';(Array.isArray(g.L)?g.L:[]).slice(0,8).forEach(t=>{const el=document.createElement('div');el.textContent=clean(t,90);L.appendChild(el)});
  const mine=NET.mySeat>=0&&(g.ctl|0)===NET.mySeat;
  const B=$('#btns');const bk=JSON.stringify([g.B,mine,g.u]);if(bk!==NET.lastBk){NET.lastBk=bk;B.textContent='';rows(g.B,12).forEach((b,i)=>{const el=document.createElement('button');el.textContent=clean(b[0],30);if(b[2])el.className='pri';el.disabled=!mine||!!b[1];el.onclick=()=>act('b',i,g.u);B.appendChild(el)})}
@@ -2007,7 +2117,7 @@ function act(w,i,u){NET.actN++;$('#btns').querySelectorAll('button').forEach(b=>
 async function runQueue(){if(NET.busy)return;NET.busy=true;
  while(NET.queue.length){const[id,name,args]=NET.queue.shift();const f=FX[name];if(!f)continue;let a=(Array.isArray(args)?args:[]).map(dec);
   if(name==='rollDice')a=[Array.isArray(args[0])?args[0].map(v=>Math.max(1,Math.min(6,v|0))):undefined];
-  if((name==='whirl'||name==='ownWave'||name==='goldFount'||name==='cannon')&&(!a[0]||!tokens[PL.indexOf(a[0])]))continue;if(name==='cannon'&&(!a[1]||!tokens[PL.indexOf(a[1])]))continue;if(name==='landShow')a=[pos40(a[0])];if(name==='surge')a=[pos40(a[0]),/^#[0-9a-f]{6}$/i.test(a[1])?a[1]:'#4fe3ff'];
+  if((name==='whirl'||name==='ownWave'||name==='goldFount'||name==='cannon'||name==='rideFx')&&(!a[0]||!tokens[PL.indexOf(a[0])]))continue;if(name==='cannon'&&(!a[1]||!tokens[PL.indexOf(a[1])]))continue;if(name==='landShow')a=[pos40(a[0])];if(name==='surge')a=[pos40(a[0]),/^#[0-9a-f]{6}$/i.test(a[1])?a[1]:'#4fe3ff'];
   if(name==='hop'){const p=a[0];if(!p||!tokens[PL.indexOf(p)])continue;a=[p,PL.indexOf(p),pos40(a[2])]}
   const lim=LIM[name];if(lim&&a[lim[0]]!=null)a[lim[0]]=Math.max(0,Math.min(lim[1],+a[lim[0]]||0));
   try{if(document.hidden&&name!=='auctionClose')continue;if(f.blocking){const late=NET.queue.length>4;if(late)speed=.45;await Promise.race([f.fn(...a),sleep(7000)]);speed=1}else f.fn(...a)}catch(e){speed=1}}
@@ -2077,7 +2187,7 @@ function hostStart(){const ps=podPlayers().slice(0,NMAX);const used=new Set(),se
 drawSetup();
 function startGame(){save();tone(1,0.01);$('#setup').classList.remove('show');
  PL=Array.from({length:nP},(_,i)=>({name:seatN[i],col:PCOL[seatK[i]],ck:seatK[i],ai:!!seatAI[i],cash:spdOn?2500:1500,shown:spdOn?2500:1500,gone:0,pos:0,jail:false,jt:0,passes:0,out:false}));
- speed=PL.every(p=>p.ai)?.6:1;tokScale=nP>6?.9:nP>4?1.05:1.5;tokens=PL.map(p=>makeToken(p.col,p.ck));placeAll();boardIntro();render();log(spdOn?'Speed die game: everyone starts with $2,500. Good luck!':'Everyone starts with $1,500. Good luck!');
+ speed=PL.every(p=>p.ai)?.6:1;tokScale=nP>6?.9:nP>4?1.05:1.5;tokens=PL.map(p=>makeToken(p.col,p.ck));placeAll();boardIntro();dealPowers();render();log(spdOn?'Speed die game: everyone starts with $2,500. Good luck!':'Everyone starts with $1,500. Good luck!');
  PL.forEach((p,i)=>{const tk=tokens[i];tk.position.y=12;tween(900+i*250,e=>{tk.position.y=TOP+(1-ease.back(e))*12})});
  const follow0=follow;follow=false;tween(D(2400),e=>{const k=ease.inout(e),a=(1-k)*Math.PI*1.2,r=6+k*25.2,y=38-k*17;camera.position.set(Math.sin(a)*r,y,Math.cos(a)*r);controls.target.set(0,0,0)}).then(async()=>{follow=follow0;sfx.card();cur=await whoFirst();render();playTurn()})}
 /* while a guest is choosing, the host's own mouse and keyboard cannot press the guest's buttons */
@@ -2095,9 +2205,13 @@ $('#bRules').onclick=()=>{if($('#modal').classList.contains('show'))return;modal
  <li><b>Cards:</b> take the top card, do what it says, and return it to the bottom. A release pass stays with you until you use or sell it.</li>
  <li><b>Tide Tax:</b> pay $200, or 10% of everything you own. You choose before your worth is counted.</li>
  <li><b>Detention:</b> landing there normally is just a visit. If you are sent there, your turn ends and you collect nothing for passing Start. To leave, pay $50 before rolling on your first or second turn, use a release pass, or roll a double on any of three turns. After a third miss you pay $50 and move. You can still collect rent, build and deal.</li>
- <li><b>Calm Waters:</b> a free rest. No money changes hands.</li>
+ <li><b>Calm Waters:</b> a free rest. Nothing to pay.</li>
  <li><b>Homes and towers:</b> own a full colour set to build. Build evenly, up to 4 homes per street, then swap them for a tower. The bank has 32 homes and 12 towers; when they run out you wait until some are sold back.</li>
  <li><b>Selling buildings:</b> the bank pays half price, and you must sell evenly.</li>
+ <li><b>Sea powers:</b> everyone is dealt one power, shown under their name. Use it once per game, before you roll: Whale Push (a rival goes back 3 spaces), Octopus Ink (a rival misses a turn), Shell Shield (your next rent is cancelled), Dolphin Dash (a third die this turn), Pearl Fortune ($150), Kraken Grab (up to $100 from the richest rival), Current Ride (ride to Start for $200) or Jellyfish Sting (double rent to you until your next turn).</li>
+ <li><b>Token bonuses:</b> ${DEFN.map((n,k)=>`${n}: ${PERK[k][3]}`).join('; ')}. Turning sea powers off also turns these off.</li>
+ <li><b>Tides:</b> every third round the sea changes for one round. High Tide floods one colour, so no rent there. Golden Current doubles all rent, a Storm halves it, and a Treasure Tide gives everyone $50.</li>
+ <li><b>Quick game:</b> after 12 rounds the game ends and the richest player wins, counting cash, properties and buildings.</li>
  <li><b>Private sales:</b> sell any property or release pass to another player at any price you both accept. A street cannot be sold while its colour set has buildings.</li>
  <li><b>Mortgages:</b> the bank lends half a property's price once its set has no buildings. It earns no rent while mortgaged. Pay the loan back plus 10% to lift it. If a mortgaged property changes hands, the new owner pays 10% at once, or lifts it straight away.</li>
  <li><b>Bankruptcy:</b> if you owe more than you can raise, you are out. Owe a player and they get everything you have; owe the bank and your property is auctioned.</li>
