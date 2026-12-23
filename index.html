@@ -1248,7 +1248,11 @@ function sellOne(p,s){const c=GROUPS[s.g][1]/2;if(s.h===5){towersLeft++;const ta
 async function build(p,s){say(p,s.h===4?'Tower time!':'Ta-da!');p.cash-=GROUPS[s.g][1];if(s.h<4)housesLeft--;else{towersLeft--;housesLeft+=4}s.h++;log(`${p.name} builds ${s.h===5?'a tower':'a home'} on ${s.n}`);perk(p,'build');render();await syncBuild(s);showDeed(s)}
 async function aiBuild(p){const pi=PL.indexOf(p);
  for(const s of SP)if(s.owner===pi&&s.mort&&p.cash-lift(s)>=350){s.mort=false;p.cash-=lift(s);setMarker(s);log(`${p.name} lifts the mortgage on ${s.n}.`)}
- let guard=0;while(guard++<12){const opts=SP.filter(s=>s.owner===pi&&canBuild(p,s)&&p.cash-GROUPS[s.g][1]>=220);if(!opts.length)break;await build(p,opts.sort((a,b)=>b.price-a.price)[0])}render()}
+ let guard=0;while(guard++<12){const opts=SP.filter(s=>s.owner===pi&&canBuild(p,s)&&p.cash-GROUPS[s.g][1]>=220);if(!opts.length)break;await build(p,opts.sort((a,b)=>b.price-a.price)[0])}
+ /* the bank ran out of homes: a rich player moves its own from its cheapest set to its dearest, where they grow into towers */
+ for(guard=0;guard<8&&housesLeft===0&&p.cash>=1500;guard++){const own=SP.filter(s=>s.t==='prop'&&s.owner===pi&&ownsGroup(pi,s.g)&&gProps(s.g).every(x=>!x.mort)).sort((a,b)=>b.price-a.price),to=own.find(s=>s.h<4),from=to&&own.filter(s=>s.price<to.price&&s.g!==to.g&&s.h<5&&canSell(p,s)).pop();
+  if(!from)break;sellOne(p,from);await syncBuild(from);const s=gProps(to.g).filter(x=>canBuild(p,x)).sort((a,b)=>b.price-a.price)[0];if(!s)break;log(`${p.name} takes a home down on ${from.n}.`);await build(p,s)}
+ render()}
 function openManage(p,debt){return new Promise(done0=>{const pi=PL.indexOf(p),ctl0=ctl;ctl=pi;const done=v=>{ctl=ctl0;done0(v)};
  const draw=()=>{const mine=SP.filter(s=>s.owner===pi),owe=p.cash<0;
   modal(`${debt?`<div class="debt ${owe?'':'ok'}"><b>${owe?`${esc(p.name)} owes $${-p.cash}`:'Debt paid!'}</b><span>${owe?'Sell buildings (half price), mortgage property, or sell something to another player.':'You raised enough. Close this to carry on.'}</span></div>`:''}<h2 style="font-size:26px">${esc(p.name)}'s city</h2><p style="color:var(--muted);margin:6px 0 10px">Cash $${p.cash}. Build evenly across a full colour set; the fifth build swaps four homes for a tower.<br>The bank has <b>${housesLeft}</b> homes and <b>${towersLeft}</b> towers left.</p>
@@ -1290,6 +1294,21 @@ async function deal(p){const pi=PL.indexOf(p),ctl0=ctl;ctl=pi;const nm=it=>it===
  buyer.cash-=price;seller.cash+=price;say(other,'Deal!');coinFly(tpos(buyer),tpos(seller),6);log(`${buyer.name} buys ${nm(it)} from ${seller.name} for $${price}.`);
  if(it==='pass'){seller.passes--;buyer.passes++;const c=(seller.passCards||[]).pop();if(c)(buyer.passCards=buyer.passCards||[]).push(c)}
  else{it.owner=PL.indexOf(buyer);deedFly(it,tpos(seller),tpos(buyer));setMarker(it);render();await sleep(D(900));if(it.mort)await takeMort(buyer,it)}render()}
+/* computer players trade too: at the end of its turn one may offer to buy a street for a colour set it is collecting.
+   It only buys from someone who holds no more of that set than it does, so streets gather in one place and never bounce back. */
+async function aiTrade(p){if(over||p.out||alive().length<2||(rMax&&round>rMax-2))return;const pi=PL.indexOf(p);let best=null;
+ for(const s of SP){if(s.t!=='prop'||s.owner==null||s.owner===pi||!canDeal(s))continue;const o=PL[s.owner],G=gProps(s.g),mine=G.filter(x=>x.owner===pi).length,his=G.filter(x=>x.owner===s.owner).length;
+  if(!o||o.out||!mine||mine<his)continue;const full=mine===G.length-1,price=Math.ceil(dealValue(s,p,o).s/5)*5;
+  if(p.cash-price-(s.mort?lift(s):0)<(full?GROUPS[s.g][1]+100:400))continue;
+  if(!o.ai&&(o.askR===round||((p.asked||{})[s.i]||0)>round))continue;
+  const score=(full?1000:0)+mine*100-price/10;if(!best||score>best.score)best={s,o,price,full,score}}
+ if(!best)return;const{s,o,price,full}=best;let yes=true;say(p,"Let's deal!");
+ if(o.ai){setStatus(`${p.name} offers ${o.name} $${price} for ${s.n}.`);await sleep(D(1000))}
+ else{o.askR=round;(p.asked=p.asked||{})[s.i]=round+4;setStatus(`${p.name} has an offer for ${o.name}.`);const ctl0=ctl;ctl=PL.indexOf(o);
+  yes=await new Promise(r=>{modal(`<h2 style="font-size:24px;color:${o.col}">${esc(o.name)}, sell ${esc(s.n)}?</h2><p>${esc(p.name)} offers you <b>$${price}</b> for <b>${esc(s.n)}</b>${s.mort?' (mortgaged)':''}. Its list price is $${s.price}, and you have $${o.cash}.</p>${full?`<p style="color:#ffd27a">Careful: this gives ${esc(p.name)} the whole ${COLN[s.g]} set, so they can build on it.</p>`:''}<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button id="dN">Keep it</button><button id="dY">Sell for $${price}</button></div>`);$('#dN').onclick=()=>r(false);$('#dY').onclick=()=>r(true)});closeModal();ctl=ctl0}
+ if(!yes){say(o,'No deal!');log(`${o.name} turns down $${price} for ${s.n}.`);await sleep(D(600));return}
+ p.cash-=price;o.cash+=price;say(o,'Deal!');coinFly(tpos(p),tpos(o),6);log(`${p.name} buys ${s.n} from ${o.name} for $${price}.`);if(full)banner('Colour set!',`${p.name} now owns every ${COLN[s.g]} street`,GROUPS[s.g][0]);
+ s.owner=pi;deedFly(s,tpos(o),tpos(p));setMarker(s);render();await sleep(D(900));if(s.mort)await takeMort(p,s);render()}
 
 /* who goes first: everyone rolls both dice, highest starts; ties roll again */
 const FACE=['','\u2680','\u2681','\u2682','\u2683','\u2684','\u2685'];
@@ -1472,7 +1491,7 @@ async function playTurn(){if(over)return;const p=PL[cur];if(p.out)return nextTur
   if(spdOn&&p.gone&&!x)await speedMove(p,a,b);else{await walk(p,a+b+x);await land(p,a+b+x)}}
  endTurn(p)}
 async function endTurn(p){render();
- if(!p.out){if(p.ai)await aiBuild(p);else while(true){setStatus('Build, sell, or end your turn.');const k=await ask([{k:'end',label:'End turn',pri:1},{k:'m',label:'Manage city'}]);if(k==='end')break;await openManage(p);render()}}
+ if(!p.out){if(p.ai){await aiTrade(p);await aiBuild(p)}else while(true){setStatus('Build, sell, or end your turn.');const k=await ask([{k:'end',label:'End turn',pri:1},{k:'m',label:'Manage city'}]);if(k==='end')break;await openManage(p);render()}}
  nextTurn()}
 function nextTurn(){const A=alive();if(A.length<=1||quickEnd){over=true;const w=quickEnd?A.slice().sort((a,b)=>worthOf(b)-worthOf(a))[0]:A[0];showDeed(null);setStatus(`${w.name} wins!`);winScene(w);confetti();sfx.card();for(let k=0;k<6;k++)setTimeout(()=>fireworks(new THREE.Vector3((Math.random()-.5)*12,TOP,(Math.random()-.5)*12),2),k*900);
   setTimeout(()=>modal(`<h2 class="win" style="font-size:34px">${esc(w.name)} wins Play Or Die</h2><p style="color:var(--muted)">${quickEnd?`Richest after ${rMax} rounds, worth $${worthOf(w)} in all. `:''}Final fortune: $${w.cash} in cash and ${SP.filter(s=>s.owner===PL.indexOf(w)).length} properties.</p><button class="pri" onclick="location.reload()">Play again</button>`),D(4200));return}
@@ -2051,7 +2070,7 @@ function liteModal(){const M=$('#modal');if(!M.classList.contains('show'))return
  const all=[...box.querySelectorAll('button')],bs=all.filter(b=>!b.disabled).sort((a,b)=>(a.closest('.mrow')?1:0)-(b.closest('.mrow')?1:0)).map(b=>{const row=b.closest('.mrow'),rn=row&&row.querySelector('b');return[clean((rn?rn.textContent+': ':'')+b.textContent,40),0,b.classList.contains('pri')?1:0,all.indexOf(b)]});
  const labels=new Set([...box.querySelectorAll('button')].map(b=>b.textContent.trim()));
  const h=box.querySelector('h2,h1');const lines=box.innerText.split('\n').map(t=>t.trim()).filter(t=>t&&!labels.has(t)&&(!h||t!==h.innerText.trim()));
- return{t:clean(h?h.innerText:'',60),l:lines.slice(0,16).map(t=>clean(t,70)),b:bs.slice(0,90)}}
+ return{t:clean(h?h.innerText:'',60),l:lines.slice(0,16).map((t,i)=>clean(t,i<4?120:70)),b:bs.slice(0,90)}}
 function publish(){pubT=0;if(NET.mode!=='host'||!NET.pod)return;
  const st=$('#status').textContent,B=[...$('#btns').querySelectorAll('button')].map(b=>[clean(b.textContent,30),b.disabled?1:0,b.classList.contains('pri')?1:0]),M=liteModal();
  const key=JSON.stringify([B,M]);if(key!==NET.uiKey){NET.uiKey=key;NET.uiV++}
@@ -2107,7 +2126,7 @@ function clientApply(g){
  const B=$('#btns');const bk=JSON.stringify([g.B,mine,g.u]);if(bk!==NET.lastBk){NET.lastBk=bk;B.textContent='';rows(g.B,12).forEach((b,i)=>{const el=document.createElement('button');el.textContent=clean(b[0],30);if(b[2])el.className='pri';el.disabled=!mine||!!b[1];el.onclick=()=>act('b',i,g.u);B.appendChild(el)})}
  const mk=JSON.stringify([g.M,mine,g.u]);if(mk!==NET.lastMk){NET.lastMk=mk;
   if(g.M&&typeof g.M==='object'){const box=$('#mbox');box.textContent='';box.className='box panel lite';const h=document.createElement('h2');h.style.fontSize='24px';h.textContent=clean(g.M.t,60);if(g.ov)h.className='win';box.appendChild(h);
-   (Array.isArray(g.M.l)?g.M.l:[]).slice(0,16).forEach(t=>{const p=document.createElement('p');p.textContent=clean(t,70);box.appendChild(p)});
+   (Array.isArray(g.M.l)?g.M.l:[]).slice(0,16).forEach(t=>{const p=document.createElement('p');p.textContent=clean(t,120);box.appendChild(p)});
    const row=document.createElement('div');row.className='lb';rows(g.M.b,90).forEach((b,i)=>{const el=document.createElement('button');el.textContent=clean(b[0],40);if(b[2])el.className='pri';el.disabled=!mine||!!b[1];el.onclick=()=>act('m',Number.isInteger(b[3])?b[3]:i,g.u);row.appendChild(el)});
    if(g.ov){const lv=document.createElement('button');lv.textContent='Back to lobby';lv.onclick=()=>location.reload();row.appendChild(lv)}
    box.appendChild(row);$('#modal').classList.add('show')}
@@ -2144,7 +2163,7 @@ function drawOnline(){const O=$('#online');if(!$('.sel-box').classList.contains(
   <div class="ob"><h3>Join a room</h3><div class="orow"><input id="onCode" maxlength="4" placeholder="Code" aria-label="Room code" style="width:110px;text-transform:uppercase"><button id="onJoin">Join</button></div>
    <h3 style="margin-top:12px">Open rooms</h3><div class="rooms" id="onList"></div><p class="onote" id="onErr"></p></div>`;
   $('#onName').oninput=e=>NET.myName=clean(e.target.value,12);
-  $('#onCh').querySelectorAll('button').forEach(b=>b.onclick=()=>{NET.myCk=+b.dataset.ck;$('#onCh').innerHTML=heads(NET.myCk);drawOnline()});
+  $('#onCh').querySelectorAll('button').forEach(b=>b.onclick=()=>{NET.myCk=+b.dataset.ck;if(!NET.myName||DEFN.includes(NET.myName))NET.myName=DEFN[NET.myCk];$('#onCh').innerHTML=heads(NET.myCk);drawOnline()});
   $('#onMax').onchange=e=>NET.max=+e.target.value;$('#onSpd').onchange=e=>spdOn=e.target.checked;$('#onFill').onchange=e=>NET.fill=e.target.checked;
   $('#onCreate').onclick=createRoom;$('#onJoin').onclick=()=>joinRoom(clean($('#onCode').value,4).toLowerCase());drawRooms();return}
  // waiting room
@@ -2152,9 +2171,9 @@ function drawOnline(){const O=$('#online');if(!$('.sel-box').classList.contains(
  O.innerHTML=`<div class="ob"><h3>Room code</h3><div class="code">${esc(NET.code.toUpperCase())}</div><p class="onote">Friends open this same game, choose Play online and join with this code${isHost?'':''}.</p>
   <h3 style="margin-top:12px">Players</h3><div class="who" id="onWho"></div>
   <div class="orow" style="margin-top:8px">${isHost?`<button class="pri" id="onStart">Start game</button>`:`<span>Waiting for the host to start…</span>`}<button id="onLeave">Leave</button></div><p class="onote" id="onErr"></p></div>`;
- const W=$('#onWho');ps.forEach(pr=>{const me=pr.presence&&pr.presence.me||{};const k=Math.max(0,Math.min(8,(pr.sameTab?NET.myCk:me.ck)|0)),d=document.createElement('div');
+ const W=$('#onWho');seatList(ps,isHost?NET.me:NET.hostPeer).forEach(({pr,k,nm:who})=>{const d=document.createElement('div');
   const hd=document.createElement('span');hd.className='hd';hd.style.setProperty('--c',PCOL[k]);if(ART[k]){const im=document.createElement('img');im.src=ART[k].head;im.alt='';hd.appendChild(im)}d.appendChild(hd);
-  const nm=document.createElement('span');nm.textContent=pr.sameTab?NET.myName:clean(me.nm,12)||'Player';d.appendChild(nm);
+  const nm=document.createElement('span');nm.textContent=who;d.appendChild(nm);
   const tag=document.createElement('em');tag.textContent=[pr.peer===(isHost?NET.me:NET.hostPeer)?'host':'',pr.sameTab?'you':''].filter(Boolean).join(' · ');d.appendChild(tag);
   if(isHost&&!pr.sameTab){const x=document.createElement('button');x.textContent='Remove';x.style.cssText='min-height:28px;padding:0 8px;font-size:12px;margin-top:4px';x.onclick=()=>{NET.kicked.add(pr.peer);drawOnline()};d.appendChild(x)}W.appendChild(d)});
  if(isHost){const n=ps.length,ok=n>=2||(NET.fill&&NET.max>=2);const b=$('#onStart');b.disabled=!ok||n>NMAX;b.onclick=hostStart;if(!ok)$('#onErr').textContent='Waiting for at least one friend to join (or turn on computer players).'}
@@ -2175,10 +2194,12 @@ async function joinRoom(c,hostPeer){const err=t=>{const e=$('#onErr');if(e)e.tex
  if(!ad)return err('No open room with that code. Check it with your friend.');if(ad.presence.ad.st)return err('That game has already started.');
  try{NET.pod=await NET.room.join('pod-'+c)}catch(e){return err('Could not join right now. Try again.')}
  NET.code=c;NET.hostPeer=ad.peer;NET.mode='client';NET.view='wait';NET.pod.presence({me:{nm:NET.myName,ck:NET.myCk}}).catch(()=>{});NET.pod.onPeers(clientPeers);drawOnline()}
+/* who sits where, host first: nobody shares a token or a name. A name left at its default follows the token. */
+function seatList(ps,host){const used=new Set(),names=new Set(),o=[ps.find(p=>p.peer===host),...ps.filter(p=>p.peer!==host)].filter(Boolean);
+ return o.map(pr=>{const m=pr.sameTab?{nm:NET.myName,ck:NET.myCk}:(pr.presence&&pr.presence.me||{});let k=Math.max(0,Math.min(8,m.ck|0));if(used.has(k))k=TK.find(q=>!used.has(q));used.add(k);
+  const c=clean(m.nm,12).trim(),b=!c||DEFN.includes(c)?DEFN[k]:c;let nm=b;for(let q=2;names.has(nm.toLowerCase());q++)nm=b.slice(0,11-String(q).length).trim()+' '+q;names.add(nm.toLowerCase());return{pr,k,nm}})}
 function hostStart(){const ps=podPlayers().slice(0,NMAX);const used=new Set(),seats=[];
- const me=ps.find(p=>p.sameTab);const order=[me,...ps.filter(p=>!p.sameTab)].filter(Boolean);
- order.forEach(pr=>{const m=pr.sameTab?{nm:NET.myName,ck:NET.myCk}:(pr.presence.me||{});let k=Math.max(0,Math.min(8,m.ck|0));if(used.has(k))k=TK.find(q=>!used.has(q));used.add(k);
-  seats.push({peer:pr.sameTab?'':pr.peer,nm:clean(m.nm,12)||DEFN[k],ck:k,ai:false})});
+ const me=ps.find(p=>p.sameTab);seatList(ps,me&&me.peer).forEach(({pr,k,nm})=>{used.add(k);seats.push({peer:pr.sameTab?'':pr.peer,nm,ck:k,ai:false})});
  if(NET.fill)while(seats.length<NET.max){const k=TK.find(q=>!used.has(q));used.add(k);seats.push({peer:'',nm:DEFN[k],ck:k,ai:true})}
  if(seats.length<2)return;
  nP=seats.length;seats.forEach((s2,i)=>{seatN[i]=s2.nm;seatK[i]=s2.ck;seatAI[i]=s2.ai});drawSetup();NET.started=true;
@@ -2206,6 +2227,7 @@ $('#bRules').onclick=()=>{if($('#modal').classList.contains('show'))return;modal
  <li><b>Tide Tax:</b> pay $200, or 10% of everything you own. You choose before your worth is counted.</li>
  <li><b>Detention:</b> landing there normally is just a visit. If you are sent there, your turn ends and you collect nothing for passing Start. To leave, pay $50 before rolling on your first or second turn, use a release pass, or roll a double on any of three turns. After a third miss you pay $50 and move. You can still collect rent, build and deal.</li>
  <li><b>Calm Waters:</b> a free rest. Nothing to pay.</li>
+ <li><b>Trading:</b> on your turn, open Manage city to buy from or sell to another player at any price you both accept. Computer players also trade, and may offer to buy a street from you: you can always say no.</li>
  <li><b>Homes and towers:</b> own a full colour set to build. Build evenly, up to 4 homes per street, then swap them for a tower. The bank has 32 homes and 12 towers; when they run out you wait until some are sold back.</li>
  <li><b>Selling buildings:</b> the bank pays half price, and you must sell evenly.</li>
  <li><b>Sea powers:</b> everyone is dealt one power, shown under their name. Use it once per game, before you roll: Whale Push (a rival goes back 3 spaces), Octopus Ink (a rival misses a turn), Shell Shield (your next rent is cancelled), Dolphin Dash (a third die this turn), Pearl Fortune ($150), Kraken Grab (up to $100 from the richest rival), Current Ride (ride to Start for $200) or Jellyfish Sting (double rent to you until your next turn).</li>
